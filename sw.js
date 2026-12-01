@@ -1,10 +1,17 @@
 /* =========================================================================
    YUROSO HAIR SALON | 통합 KPI & CRM 모바일 앱 Service Worker (PWA)
    ========================================================================= */
-const CACHE_NAME = 'yuroso-hair-pwa-v18';
+const CACHE_NAME = 'yuroso-hair-pwa-v19';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
+  '/css/styles.css',
+  '/js/core.js',
+  '/js/sync.js',
+  '/js/kpi-engine.js',
+  '/js/charts.js',
+  '/js/pos-importer.js',
+  '/js/app.js',
   '/manifest.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
