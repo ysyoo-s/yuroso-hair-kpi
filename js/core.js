@@ -102,6 +102,58 @@ function formatNumber(n, decimals) {
   });
 }
 
+/* 만원 단위 수치를 1억(10,000만원) 이상일 때 자동으로 '억 + 만원'(또는 '억원')으로 변환 */
+function formatManwon(val, maxDecimals, compact) {
+  const num = Number(val) || 0;
+  const sign = num < 0 ? '-' : '';
+  const dec = maxDecimals != null ? maxDecimals : 1;
+  const factor = Math.pow(10, dec);
+  const absRounded = Math.round(Math.abs(num) * factor) / factor;
+  const manSuffix = compact ? '만' : '만원';
+  const eokOnlySuffix = compact ? '억' : '억원';
+
+  if (absRounded < 10000) {
+    const useDec = (absRounded % 1 !== 0) ? dec : 0;
+    return sign + formatNumber(absRounded, useDec) + manSuffix;
+  }
+
+  const eok = Math.floor(absRounded / 10000);
+  const remMan = Number((absRounded - eok * 10000).toFixed(dec));
+  if (remMan <= 0) {
+    return sign + formatNumber(eok, 0) + eokOnlySuffix;
+  }
+  const remDec = (remMan % 1 !== 0) ? dec : 0;
+  return sign + formatNumber(eok, 0) + '억 ' + formatNumber(remMan, remDec) + manSuffix;
+}
+
+function formatSignedManwon(val, maxDecimals, compact) {
+  const num = Number(val) || 0;
+  if (num > 0) return '+' + formatManwon(num, maxDecimals, compact);
+  if (num < 0) return '-' + formatManwon(Math.abs(num), maxDecimals, compact);
+  return '+' + formatManwon(0, 0, compact);
+}
+
+/* 그래프 막대 · 눈금 · 12개월 미니 셀 전용 축약 포맷터 (1억 이상 시 '1.25억' 형태) */
+function formatManwonChartCompact(val, includeManSuffixBelowEok) {
+  const num = Number(val) || 0;
+  if (num === 0) return includeManSuffixBelowEok ? '0만' : '0';
+  const sign = num < 0 ? '-' : '';
+  const absVal = Math.abs(num);
+
+  if (absVal >= 10000 || Math.round(absVal) >= 10000) {
+    const eokHundredths = Math.round((absVal / 10000) * 100);
+    const eokVal = eokHundredths / 100;
+    const dec = (eokHundredths % 100 === 0) ? 0 : (eokHundredths % 10 === 0 ? 1 : 2);
+    return sign + formatNumber(eokVal, dec) + '억';
+  }
+
+  const roundedMan = Math.round(absVal * 10) / 10;
+  const manTxt = roundedMan >= 1000
+    ? formatNumber(Math.round(roundedMan), 0)
+    : (roundedMan % 1 === 0 ? formatNumber(roundedMan, 0) : formatNumber(roundedMan, 1));
+  return sign + manTxt + (includeManSuffixBelowEok ? '만' : '');
+}
+
 function fallbackCopyText(text, successMsg) {
   const ta = document.createElement('textarea');
   ta.value = text;

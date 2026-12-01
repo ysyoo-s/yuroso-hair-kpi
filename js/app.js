@@ -504,10 +504,18 @@ function formatMomDeltaChipHtml(currVal, prevVal, unitSuffix, decimals, hasPrevD
     return '<span style="display:inline-block; font-size:11px; font-weight:600; color:var(--espresso-muted); background:var(--ivory-soft); border-radius:999px; padding:1px 7px;">전월과 동일</span>';
   }
   const isUp = diff > 0;
-  const sign = isUp ? '▲ +' : '▼ ';
-  const dispVal = dec === 0 ? formatNumber(Math.round(diff)) : formatNumber(diff, dec);
+  const absDiff = Math.abs(diff);
   const color = isUp ? '#3B6E4C' : '#B84A39';
   const bg = isUp ? 'rgba(107, 127, 110, 0.16)' : 'rgba(184, 74, 57, 0.13)';
+
+  if (unitSuffix === '만원' || unitSuffix === '만') {
+    const arrow = isUp ? '▲ +' : '▼ -';
+    const manFormatted = formatManwon(absDiff, dec, unitSuffix === '만');
+    return '<span style="display:inline-block; font-size:11px; font-weight:700; color:' + color + '; background:' + bg + '; border-radius:999px; padding:1px 7px;">전월 대비 ' + arrow + manFormatted + '</span>';
+  }
+
+  const sign = isUp ? '▲ +' : '▼ -';
+  const dispVal = dec === 0 ? formatNumber(Math.round(absDiff)) : formatNumber(absDiff, dec);
   return '<span style="display:inline-block; font-size:11px; font-weight:700; color:' + color + '; background:' + bg + '; border-radius:999px; padding:1px 7px;">전월 대비 ' + sign + dispVal + (unitSuffix || '') + '</span>';
 }
 
@@ -523,36 +531,36 @@ function copyKakaoBriefingText() {
     const ceo = aggregateCeoMetrics();
     const prevCeo = !isYearly ? aggregateCeoMetricsForMonth(prevYm) : null;
     const momRevTxt = (prevCeo && prevCeo.hasData)
-      ? (' (전월 대비 ' + ((ceo.totalRevenue - prevCeo.totalRevenue) >= 0 ? '+' : '') + formatNumber(ceo.totalRevenue - prevCeo.totalRevenue, 1) + '만원)')
+      ? (' (전월 대비 ' + formatSignedManwon(ceo.totalRevenue - prevCeo.totalRevenue, 1) + ')')
       : '';
     lines.push('📋 [유로소 헤어 ' + periodTitle + ' 전 지점 KPI 브리핑]');
     lines.push('• 전 지점 종합 KPI: ' + ceo.totalKpiScore.toFixed(1) + '점 / 100점');
-    lines.push('• 전 지점 매출: ' + formatNumber(ceo.totalRevenue, 1) + '만원 / 목표 ' + formatNumber(ceo.totalTargetRev) + '만원 (' + ceo.targetAchRate.toFixed(1) + '%)' + momRevTxt);
-    lines.push('• 전 지점 영업이익: ' + formatNumber(ceo.totalProfit) + '만원 / 목표 ' + formatNumber(ceo.totalTargetProfit) + '만원');
+    lines.push('• 전 지점 매출: ' + formatManwon(ceo.totalRevenue, 1) + ' / 목표 ' + formatManwon(ceo.totalTargetRev, 0) + ' (' + ceo.targetAchRate.toFixed(1) + '%)' + momRevTxt);
+    lines.push('• 전 지점 영업이익: ' + formatManwon(ceo.totalProfit, 0) + ' / 목표 ' + formatManwon(ceo.totalTargetProfit, 0));
     lines.push('');
     lines.push('[3대 지점별 현황]');
     BRANCHES.forEach(function(b) {
       const bst = aggregateBranchMetrics(b);
       const bAch = bst.targetRevenue > 0 ? ((bst.totalRevenue / bst.targetRevenue) * 100).toFixed(1) : '0.0';
-      lines.push('▪ ' + b + ': 매출 ' + formatNumber(bst.totalRevenue, 1) + '만(' + bAch + '%) | 재방문 ' + bst.avgRevisitRate.toFixed(1) + '% | KPI ' + bst.directorKpiScore.toFixed(1) + '점');
+      lines.push('▪ ' + b + ': 매출 ' + formatManwon(bst.totalRevenue, 1, true) + '(' + bAch + '%) | 재방문 ' + bst.avgRevisitRate.toFixed(1) + '% | KPI ' + bst.directorKpiScore.toFixed(1) + '점');
     });
   } else if (viewRole === 'director') {
     const br = aggregateBranchMetrics(activeView.branch);
     const prevBr = !isYearly ? aggregateBranchMetricsForMonth(activeView.branch, prevYm) : null;
     const brAch = br.targetRevenue > 0 ? ((br.totalRevenue / br.targetRevenue) * 100).toFixed(1) : '0.0';
     const momTxt = (prevBr && prevBr.hasData)
-      ? (' (전월 대비 ' + ((br.totalRevenue - prevBr.totalRevenue) >= 0 ? '+' : '') + formatNumber(br.totalRevenue - prevBr.totalRevenue, 1) + '만원)')
+      ? (' (전월 대비 ' + formatSignedManwon(br.totalRevenue - prevBr.totalRevenue, 1) + ')')
       : '';
     lines.push('📋 [유로소 헤어 ' + activeView.branch + ' ' + periodTitle + ' KPI 브리핑]');
     lines.push('• 지점 종합 KPI: ' + br.directorKpiScore.toFixed(1) + '점 / 100점');
-    lines.push('• 지점 매출: ' + formatNumber(br.totalRevenue, 1) + '만원 / 목표 ' + formatNumber(br.targetRevenue) + '만원 (' + brAch + '%)' + momTxt);
+    lines.push('• 지점 매출: ' + formatManwon(br.totalRevenue, 1) + ' / 목표 ' + formatManwon(br.targetRevenue, 0) + ' (' + brAch + '%)' + momTxt);
     lines.push('• 평균 재방문율: ' + br.avgRevisitRate.toFixed(1) + '% | 평균 객단가: ' + formatNumber(br.avgUnitPrice) + '원');
     if (br.branchMembers.length > 0) {
       lines.push('');
       lines.push('[소속 디자이너 KPI 현황]');
       br.branchMembers.forEach(function(m) {
         const mst = aggregateMemberMetrics(m);
-        lines.push('▪ ' + m.name + ': 매출 ' + formatNumber(mst.revenue, 1) + '만 | 총고객 ' + mst.totalCust + '명(재방문 ' + mst.revisitCust + '+신규 ' + mst.newCust + ') | KPI ' + mst.totalScore.toFixed(1) + '점');
+        lines.push('▪ ' + m.name + ': 매출 ' + formatManwon(mst.revenue, 1, true) + ' | 총고객 ' + mst.totalCust + '명(재방문 ' + mst.revisitCust + '+신규 ' + mst.newCust + ') | KPI ' + mst.totalScore.toFixed(1) + '점');
       });
     }
   } else {
@@ -565,11 +573,11 @@ function copyKakaoBriefingText() {
     const prevMy = !isYearly ? aggregateMemberMetrics(me, prevYm) : null;
     const myAch = myStat.target.targetRevenue > 0 ? ((myStat.revenue / myStat.target.targetRevenue) * 100).toFixed(1) : '0.0';
     const momTxt = (prevMy && prevMy.recordCount > 0)
-      ? (' (전월 대비 ' + ((myStat.revenue - prevMy.revenue) >= 0 ? '+' : '') + formatNumber(myStat.revenue - prevMy.revenue, 1) + '만원)')
+      ? (' (전월 대비 ' + formatSignedManwon(myStat.revenue - prevMy.revenue, 1) + ')')
       : '';
     lines.push('📋 [유로소 헤어 ' + me.branch + ' ' + me.name + ' ' + periodTitle + ' KPI 성적표]');
     lines.push('• 종합 KPI 달성 점수: ' + myStat.totalScore.toFixed(1) + '점 / 100점');
-    lines.push('• 개인매출: ' + formatNumber(myStat.revenue, 1) + '만원 / 목표 ' + formatNumber(myStat.target.targetRevenue) + '만원 (' + myAch + '%)' + momTxt);
+    lines.push('• 개인매출: ' + formatManwon(myStat.revenue, 1) + ' / 목표 ' + formatManwon(myStat.target.targetRevenue, 0) + ' (' + myAch + '%)' + momTxt);
     lines.push('• 총 고객수: ' + formatNumber(myStat.totalCust) + '명 (재방문 ' + formatNumber(myStat.revisitCust) + '명 + 신규 ' + formatNumber(myStat.newCust) + '명)');
     lines.push('• 재방문율: ' + myStat.revisitRate.toFixed(1) + '% (목표 ' + myStat.target.targetRevisitRate + '%)');
     lines.push('• 객단가: ' + formatNumber(myStat.unitPrice) + '원 (목표 ' + formatNumber(myStat.target.targetUnitPrice) + '원)');
@@ -641,11 +649,11 @@ function renderDashboardPanel() {
     if (guideTextEl && guideChipEl) {
       const remainRev = Math.max(0, ceo.totalTargetRev - ceo.totalRevenue);
       if (remainRev <= 0 && ceo.totalTargetRev > 0) {
-        guideTextEl.innerHTML = '🎉 <strong>' + periodWord + ' 전 지점 목표 매출(' + formatNumber(ceo.totalTargetRev) + '만원)을 100% 초과 달성</strong>했습니다! (현재 ' + formatNumber(ceo.totalRevenue, 1) + '만원)';
+        guideTextEl.innerHTML = '🎉 <strong>' + periodWord + ' 전 지점 목표 매출(' + formatManwon(ceo.totalTargetRev, 0) + ')을 100% 초과 달성</strong>했습니다! (현재 ' + formatManwon(ceo.totalRevenue, 1) + ')';
         guideChipEl.textContent = '목표 달성 완료';
         guideChipEl.className = 'badge badge-sage';
       } else {
-        guideTextEl.innerHTML = '💡 <strong>' + periodWord + ' 전 지점 목표 매출까지 ' + formatNumber(remainRev, 1) + '만원</strong> 남았습니다. (현재 달성률 <strong>' + ceo.targetAchRate.toFixed(1) + '%</strong> · 디자이너 평균 KPI <strong>' + ceo.avgTalentScore.toFixed(1) + '점</strong>)';
+        guideTextEl.innerHTML = '💡 <strong>' + periodWord + ' 전 지점 목표 매출까지 ' + formatManwon(remainRev, 1) + '</strong> 남았습니다. (현재 달성률 <strong>' + ceo.targetAchRate.toFixed(1) + '%</strong> · 디자이너 평균 KPI <strong>' + ceo.avgTalentScore.toFixed(1) + '점</strong>)';
         guideChipEl.textContent = '달성률 ' + ceo.targetAchRate.toFixed(1) + '%';
         guideChipEl.className = 'badge badge-champagne';
       }
@@ -653,8 +661,8 @@ function renderDashboardPanel() {
 
     kpiContainer.classList.remove('hidden');
     kpiContainer.innerHTML = [
-      buildKpiCardHtml('전 지점 매출 성장', '30%', formatNumber(ceo.totalRevenue, 1) + '만원', '목표 합계 ' + formatNumber(ceo.totalTargetRev) + '만원', ceo.scoreRevGrowth.toFixed(1) + ' / 30점', false, formatMomDeltaChipHtml(ceo.totalRevenue, hasPrevCeo ? prevCeo.totalRevenue : 0, '만원', 1, hasPrevCeo)),
-      buildKpiCardHtml('전 지점 영업이익', '30%', formatNumber(ceo.totalProfit) + '만원', '목표 영업이익 ' + formatNumber(ceo.totalTargetProfit) + '만원', ceo.scoreProfit.toFixed(1) + ' / 30점', true, formatMomDeltaChipHtml(ceo.totalProfit, hasPrevCeo ? prevCeo.totalProfit : 0, '만원', 0, hasPrevCeo)),
+      buildKpiCardHtml('전 지점 매출 성장', '30%', formatManwon(ceo.totalRevenue, 1), '목표 합계 ' + formatManwon(ceo.totalTargetRev, 0), ceo.scoreRevGrowth.toFixed(1) + ' / 30점', false, formatMomDeltaChipHtml(ceo.totalRevenue, hasPrevCeo ? prevCeo.totalRevenue : 0, '만원', 1, hasPrevCeo)),
+      buildKpiCardHtml('전 지점 영업이익', '30%', formatManwon(ceo.totalProfit, 0), '목표 영업이익 ' + formatManwon(ceo.totalTargetProfit, 0), ceo.scoreProfit.toFixed(1) + ' / 30점', true, formatMomDeltaChipHtml(ceo.totalProfit, hasPrevCeo ? prevCeo.totalProfit : 0, '만원', 0, hasPrevCeo)),
       buildKpiCardHtml('3대 지점 목표 달성률', '20%', ceo.targetAchRate.toFixed(1) + '%', '파주 운정 · 운정역 · 마곡발산', ceo.scoreBranchAch.toFixed(1) + ' / 20점', false, formatMomDeltaChipHtml(ceo.targetAchRate, hasPrevCeo ? prevCeo.targetAchRate : 0, '%p', 1, hasPrevCeo)),
       buildKpiCardHtml('리더 · 인재 성장 지수', '20%', ceo.avgTalentScore.toFixed(1) + '점', '등록 디자이너 ' + appState.members.length + '명 평균', ceo.scoreTalent.toFixed(1) + ' / 20점', true, formatMomDeltaChipHtml(ceo.avgTalentScore, hasPrevCeo ? prevCeo.avgTalentScore : 0, '점', 1, hasPrevCeo))
     ].join('');
@@ -691,11 +699,11 @@ function renderDashboardPanel() {
       const remainBrRev = Math.max(0, br.targetRevenue - br.totalRevenue);
       const brAchPct = br.targetRevenue > 0 ? (br.totalRevenue / br.targetRevenue) * 100 : 0;
       if (remainBrRev <= 0 && br.targetRevenue > 0) {
-        guideTextEl.innerHTML = '🎉 <strong>' + periodWord + ' ' + escapeHtml(activeView.branch) + ' 목표 매출(' + formatNumber(br.targetRevenue) + '만원) 달성 완료!</strong> (현재 ' + formatNumber(br.totalRevenue, 1) + '만원 · 재방문율 ' + br.avgRevisitRate.toFixed(1) + '%)';
+        guideTextEl.innerHTML = '🎉 <strong>' + periodWord + ' ' + escapeHtml(activeView.branch) + ' 목표 매출(' + formatManwon(br.targetRevenue, 0) + ') 달성 완료!</strong> (현재 ' + formatManwon(br.totalRevenue, 1) + ' · 재방문율 ' + br.avgRevisitRate.toFixed(1) + '%)';
         guideChipEl.textContent = '지점 목표 달성';
         guideChipEl.className = 'badge badge-sage';
       } else {
-        guideTextEl.innerHTML = '💡 <strong>' + periodWord + ' ' + escapeHtml(activeView.branch) + ' 목표 매출까지 ' + formatNumber(remainBrRev, 1) + '만원</strong> 남았습니다! (현재 달성률 <strong>' + brAchPct.toFixed(1) + '%</strong> · 평균 재방문율 <strong>' + br.avgRevisitRate.toFixed(1) + '%</strong>)';
+        guideTextEl.innerHTML = '💡 <strong>' + periodWord + ' ' + escapeHtml(activeView.branch) + ' 목표 매출까지 ' + formatManwon(remainBrRev, 1) + '</strong> 남았습니다! (현재 달성률 <strong>' + brAchPct.toFixed(1) + '%</strong> · 평균 재방문율 <strong>' + br.avgRevisitRate.toFixed(1) + '%</strong>)';
         guideChipEl.textContent = '달성률 ' + brAchPct.toFixed(1) + '%';
         guideChipEl.className = 'badge badge-champagne';
       }
@@ -703,11 +711,11 @@ function renderDashboardPanel() {
 
     kpiContainer.classList.toggle('hidden', !vis.directorShowKpi && !topAdmin);
     const profitSub = (vis.directorShowProfit || topAdmin)
-      ? ('영업이익 ' + formatNumber(br.actualProfit) + '만원')
-      : ('목표 ' + formatNumber(br.targetRevenue) + '만원');
+      ? ('영업이익 ' + formatManwon(br.actualProfit, 0))
+      : ('목표 ' + formatManwon(br.targetRevenue, 0));
 
     kpiContainer.innerHTML = [
-      buildKpiCardHtml('지점 매출 달성', '35%', formatNumber(br.totalRevenue, 1) + '만원', profitSub, br.scoreBranchRev.toFixed(1) + ' / 35점', false, formatMomDeltaChipHtml(br.totalRevenue, hasPrevBr ? prevBr.totalRevenue : 0, '만원', 1, hasPrevBr)),
+      buildKpiCardHtml('지점 매출 달성', '35%', formatManwon(br.totalRevenue, 1), profitSub, br.scoreBranchRev.toFixed(1) + ' / 35점', false, formatMomDeltaChipHtml(br.totalRevenue, hasPrevBr ? prevBr.totalRevenue : 0, '만원', 1, hasPrevBr)),
       buildKpiCardHtml('디자이너 평균매출 성장', '30%', (br.growthPct >= 0 ? '+' : '') + br.growthPct.toFixed(1) + '%', '목표 성장률 ' + curDirTarget.targetAvgGrowth + '%', br.scoreAvgGrowth.toFixed(1) + ' / 30점', true, ''),
       buildKpiCardHtml('재방문 고객 비율', '20%', br.avgRevisitRate.toFixed(1) + '%', '목표 재방문율 ' + curDirTarget.targetRevisitRate + '%', br.scoreRevisit.toFixed(1) + ' / 20점', false, formatMomDeltaChipHtml(br.avgRevisitRate, hasPrevBr ? prevBr.avgRevisitRate : 0, '%p', 1, hasPrevBr)),
       buildKpiCardHtml('직원 성장 · 유지', '15%', br.branchMembers.length + '명', '소속 디자이너 ' + br.designers.length + '명', br.scoreRetention.toFixed(1) + ' / 15점', true, '')
@@ -756,12 +764,12 @@ function renderDashboardPanel() {
       const remainMyNew = Math.max(0, myStat.target.targetNewCustomers - myStat.newCust);
       const myRevPct = myStat.target.targetRevenue > 0 ? (myStat.revenue / myStat.target.targetRevenue) * 100 : 0;
       if (remainMyRev <= 0 && remainMyNew <= 0 && myStat.recordCount > 0) {
-        guideTextEl.innerHTML = '🎉 <strong>' + escapeHtml(me.name) + '님, ' + periodWord + ' 목표 매출(' + formatNumber(myStat.target.targetRevenue) + '만원)과 신규 고객 목표(' + formatNumber(myStat.target.targetNewCustomers) + '명)를 모두 달성</strong>하셨어요! 최고예요 ✨';
+        guideTextEl.innerHTML = '🎉 <strong>' + escapeHtml(me.name) + '님, ' + periodWord + ' 목표 매출(' + formatManwon(myStat.target.targetRevenue, 0) + ')과 신규 고객 목표(' + formatNumber(myStat.target.targetNewCustomers) + '명)를 모두 달성</strong>하셨어요! 최고예요 ✨';
         guideChipEl.textContent = '목표 100% 달성';
         guideChipEl.className = 'badge badge-sage';
       } else {
         const revMsg = remainMyRev > 0
-          ? ('목표 매출까지 <strong>' + formatNumber(remainMyRev, 1) + '만원</strong>')
+          ? ('목표 매출까지 <strong>' + formatManwon(remainMyRev, 1) + '</strong>')
           : '<strong>목표 매출 달성 완료!</strong>';
         const newMsg = remainMyNew > 0
           ? ('신규 고객 목표까지 <strong>' + formatNumber(remainMyNew) + '명</strong> 남았어요')
@@ -778,7 +786,7 @@ function renderDashboardPanel() {
       : ('목표 ' + formatNumber(myStat.target.targetUnitPrice) + '원');
 
     kpiContainer.innerHTML = [
-      buildKpiCardHtml('① 개인매출', '40%', (vis.colRevenue || topAdmin) ? (formatNumber(myStat.revenue, 1) + '만원') : '비공개', '목표 ' + formatNumber(myStat.target.targetRevenue) + '만원', myStat.scoreRev.toFixed(1) + ' / 40점', false, (vis.colRevenue || topAdmin) ? formatMomDeltaChipHtml(myStat.revenue, hasPrevMy ? prevMy.revenue : 0, '만원', 1, hasPrevMy) : ''),
+      buildKpiCardHtml('① 개인매출', '40%', (vis.colRevenue || topAdmin) ? formatManwon(myStat.revenue, 1) : '비공개', '목표 ' + formatManwon(myStat.target.targetRevenue, 0), myStat.scoreRev.toFixed(1) + ' / 40점', false, (vis.colRevenue || topAdmin) ? formatMomDeltaChipHtml(myStat.revenue, hasPrevMy ? prevMy.revenue : 0, '만원', 1, hasPrevMy) : ''),
       buildKpiCardHtml('④ 재방문 고객 비율', '30%', (vis.colRevisitRate || topAdmin) ? (myStat.revisitRate.toFixed(1) + '%') : '비공개', '재방문 ' + myStat.revisitCust + '명 / 총 ' + myStat.totalCust + '명', myStat.scoreRevRate.toFixed(1) + ' / 30점', true, (vis.colRevisitRate || topAdmin) ? formatMomDeltaChipHtml(myStat.revisitRate, hasPrevMy ? prevMy.revisitRate : 0, '%p', 1, hasPrevMy) : ''),
       buildKpiCardHtml('⑤ 객단가', '20%', (vis.colUnitPrice || topAdmin) ? (formatNumber(myStat.unitPrice) + '원') : '비공개', unitSub, myStat.scoreUnit.toFixed(1) + ' / 20점', false, (vis.colUnitPrice || topAdmin) ? formatMomDeltaChipHtml(myStat.unitPrice, hasPrevMy ? prevMy.unitPrice : 0, '원', 0, hasPrevMy) : ''),
       buildKpiCardHtml('③ 신규 고객수', '10%', (vis.colNewCust || topAdmin) ? (formatNumber(myStat.newCust) + '명') : '비공개', '목표 ' + formatNumber(myStat.target.targetNewCustomers) + '명', myStat.scoreNew.toFixed(1) + ' / 10점', true, (vis.colNewCust || topAdmin) ? formatMomDeltaChipHtml(myStat.newCust, hasPrevMy ? prevMy.newCust : 0, '명', 0, hasPrevMy) : '')
@@ -858,7 +866,7 @@ function renderMemberPerformanceTable(memberList, unmasked) {
       '<td><strong>' + escapeHtml(m.name) + '</strong></td>' +
       '<td><span class="badge ' + roleBadgeClass + '">' + formatMemberRoleLabel(m) + '</span></td>' +
       '<td>' + escapeHtml(m.branch) + '</td>' +
-      ((vis.colRevenue || unmasked) ? ('<td><strong>' + formatNumber(st.revenue, 1) + '</strong> / ' + formatNumber(st.target.targetRevenue) + '만원' + revMomChip + '</td>') : '') +
+      ((vis.colRevenue || unmasked) ? ('<td><strong>' + formatManwon(st.revenue, 1) + '</strong> / ' + formatManwon(st.target.targetRevenue, 0) + revMomChip + '</td>') : '') +
       ((vis.colTotalCust || unmasked) ? ('<td><strong>' + formatNumber(st.totalCust) + '명</strong> <span style="font-size:11.5px; color:var(--espresso-muted);">(' + st.revisitCust + '+' + st.newCust + ')</span></td>') : '') +
       ((vis.colNewCust || unmasked) ? ('<td>' + formatNumber(st.newCust) + ' / ' + formatNumber(st.target.targetNewCustomers) + '명</td>') : '') +
       ((vis.colRevisitRate || unmasked) ? ('<td>' + st.revisitRate.toFixed(1) + '% (목표 ' + st.target.targetRevisitRate + '%)</td>') : '') +
@@ -912,7 +920,7 @@ function renderAdminMemberWithdrawalTable() {
       '<td>' + (isCeoMem ? '<span style="font-size:12px; color:var(--espresso-muted);">마스터 패스워드</span>' : ('<code>' + escapeHtml(m.password) + '</code>')) + '</td>' +
       '<td>' +
         '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">' +
-          '<span>목표매출 <strong>' + formatNumber(t.targetRevenue) + '만</strong> · 객단가 <strong>' + formatNumber(t.targetUnitPrice) + '원</strong> ' + (t.unitPriceRange ? ('(' + escapeHtml(t.unitPriceRange) + ')') : '') + '</span>' +
+          '<span>목표매출 <strong>' + formatManwon(t.targetRevenue, 0, true) + '</strong> · 객단가 <strong>' + formatNumber(t.targetUnitPrice) + '원</strong> ' + (t.unitPriceRange ? ('(' + escapeHtml(t.unitPriceRange) + ')') : '') + '</span>' +
           '<button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:11.5px;" onclick="openMemberTargetEditorFromTable(\'' + escapeHtml(m.id) + '\')">✏️ 개별 목표 수정</button>' +
         '</div>' +
       '</td>' +
@@ -1168,18 +1176,18 @@ function updateCrmRevenueHelperUi() {
   const rawVal = document.getElementById('crmRevenueInput').value;
   const numVal = Number(rawVal) || 0;
   if (!rawVal || numVal <= 0) {
-    helperEl.innerHTML = '💡 1,850만 원이면 <strong>1850</strong>만 입력하세요.';
+    helperEl.innerHTML = '💡 1,850만 원이면 <strong>1850</strong>만 입력하세요. (1억 이상 시 자동으로 억 단위로 표시됩니다)';
     return;
   }
   if (numVal >= 100000) {
     const convertedManwon = Number((numVal / 10000).toFixed(1));
     helperEl.innerHTML =
-      '<span style="color:#B84A39; font-weight:600;">⚠️ 만원 단위 입력칸입니다! 혹시 ' + formatNumber(numVal) + '원(' + formatNumber(convertedManwon, 1) + '만원)을 입력하셨나요?</span> ' +
-      '<button type="button" class="btn btn-champagne btn-sm" style="padding:2px 8px; font-size:11px; margin-left:4px;" onclick="convertCrmRevenueWonToManwon(' + convertedManwon + ')">👉 ' + convertedManwon + '만원으로 자동 변환</button>';
+      '<span style="color:#B84A39; font-weight:600;">⚠️ 만원 단위 입력칸입니다! 혹시 ' + formatNumber(numVal) + '원(' + formatManwon(convertedManwon, 1) + ')을 입력하셨나요?</span> ' +
+      '<button type="button" class="btn btn-champagne btn-sm" style="padding:2px 8px; font-size:11px; margin-left:4px;" onclick="convertCrmRevenueWonToManwon(' + convertedManwon + ')">👉 ' + convertedManwon + ' (' + formatManwon(convertedManwon, 1) + ')으로 변환</button>';
     return;
   }
   const wonAmount = Math.round(numVal * 10000);
-  helperEl.innerHTML = '💰 입력 금액 확인: <strong style="color:var(--espresso);">' + formatNumber(numVal, numVal % 1 === 0 ? 0 : 1) + '만 원</strong> (= ' + formatNumber(wonAmount) + '원)';
+  helperEl.innerHTML = '💰 입력 금액 확인: <strong style="color:var(--espresso);">' + formatManwon(numVal, 1) + '</strong> (= ' + formatNumber(wonAmount) + '원)';
 }
 
 function convertCrmRevenueWonToManwon(manwonVal) {
@@ -1187,7 +1195,7 @@ function convertCrmRevenueWonToManwon(manwonVal) {
   if (!revInput) return;
   revInput.value = manwonVal;
   onCrmRevenueInput();
-  showToast(formatNumber(manwonVal, 1) + '만원으로 단위가 자동 보정되었습니다.', 'info');
+  showToast(formatManwon(manwonVal, 1) + '으로 단위가 자동 보정되었습니다.', 'info');
 }
 
 function onCrmRevenueInput() {
@@ -1393,7 +1401,7 @@ function updateKpiSimulatorUi(syncInputBoxes) {
     if (newIn) newIn.value = simDeltaNew !== 0 ? simDeltaNew : '';
   }
 
-  if (revLbl) revLbl.textContent = (simDeltaRevenue >= 0 ? '+' : '') + formatNumber(simDeltaRevenue, simDeltaRevenue % 1 === 0 ? 0 : 1) + '만원';
+  if (revLbl) revLbl.textContent = formatSignedManwon(simDeltaRevenue, 1);
   if (revisitLbl) revisitLbl.textContent = (simDeltaRevisit >= 0 ? '+' : '') + formatNumber(simDeltaRevisit) + '명';
   if (newLbl) newLbl.textContent = (simDeltaNew >= 0 ? '+' : '') + formatNumber(simDeltaNew) + '명';
 
@@ -1460,7 +1468,7 @@ function updateKpiSimulatorUi(syncInputBoxes) {
     }
   } else {
     resTextEl.innerHTML =
-      '🎯 시뮬레이션 결과: 예상 매출 <strong>' + formatNumber(simRev, 1) + '만원</strong> · 총고객 <strong>' + simTotal + '명</strong>(재방문 ' + simRevisit + '+신규 ' + simNew + ' · 재방문율 ' + simKpi.revisitRate.toFixed(1) + '%) · 객단가 <strong>' + formatNumber(simUnit) + '원</strong> → <strong>종합 ' + simKpi.totalScore.toFixed(1) + '점 (' + gradeLabel + ')</strong>';
+      '🎯 시뮬레이션 결과: 예상 매출 <strong>' + formatManwon(simRev, 1) + '</strong> · 총고객 <strong>' + simTotal + '명</strong>(재방문 ' + simRevisit + '+신규 ' + simNew + ' · 재방문율 ' + simKpi.revisitRate.toFixed(1) + '%) · 객단가 <strong>' + formatNumber(simUnit) + '원</strong> → <strong>종합 ' + simKpi.totalScore.toFixed(1) + '점 (' + gradeLabel + ')</strong>';
     if (breakdownEl) {
       breakdownEl.classList.remove('hidden');
       breakdownEl.innerHTML =
@@ -1757,7 +1765,7 @@ function renderCrmHistoryTable() {
       '<td><strong>' + escapeHtml(dispYm) + '</strong></td>' +
       '<td><strong>' + escapeHtml(r.memberName) + '</strong></td>' +
       '<td>' + escapeHtml(r.branch) + '</td>' +
-      '<td>' + formatNumber(r.revenue, 1) + '만원</td>' +
+      '<td>' + formatManwon(r.revenue, 1) + '</td>' +
       '<td>' + formatNumber(revisitVal) + '명 (' + kpi.revisitRate.toFixed(1) + '%)</td>' +
       '<td>' + formatNumber(newVal) + '명</td>' +
       '<td><strong>' + formatNumber(totalVal) + '명</strong></td>' +
@@ -1808,8 +1816,8 @@ function renderBranchComparePanel() {
         '<span class="badge badge-sage">디자이너 ' + st.designers.length + '명</span>' +
       '</div>' +
       '<div style="background:var(--ivory); padding:12px; border-radius:12px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">' +
-        '<div><div style="font-size:11.5px; color:var(--espresso-muted);">지점 매출 / 목표</div><div style="font-size:15px; font-weight:700;">' + formatNumber(st.totalRevenue, 1) + ' / ' + formatNumber(st.targetRevenue) + '만원</div></div>' +
-        '<div><div style="font-size:11.5px; color:var(--espresso-muted);">영업이익 / 목표</div><div style="font-size:15px; font-weight:700;">' + formatNumber(st.actualProfit) + ' / ' + formatNumber(st.targetProfit) + '만원</div></div>' +
+        '<div><div style="font-size:11.5px; color:var(--espresso-muted);">지점 매출 / 목표</div><div style="font-size:15px; font-weight:700;">' + formatManwon(st.totalRevenue, 1) + ' / ' + formatManwon(st.targetRevenue, 0) + '</div></div>' +
+        '<div><div style="font-size:11.5px; color:var(--espresso-muted);">영업이익 / 목표</div><div style="font-size:15px; font-weight:700;">' + formatManwon(st.actualProfit, 0) + ' / ' + formatManwon(st.targetProfit, 0) + '</div></div>' +
         '<div><div style="font-size:11.5px; color:var(--espresso-muted);">재방문 고객 비율</div><div style="font-size:15px; font-weight:700;">' + st.avgRevisitRate.toFixed(1) + '%</div></div>' +
         '<div><div style="font-size:11.5px; color:var(--espresso-muted);">평균 객단가</div><div style="font-size:15px; font-weight:700;">' + formatNumber(st.avgUnitPrice) + '원</div></div>' +
       '</div>' +
@@ -1825,8 +1833,8 @@ function renderBranchComparePanel() {
       '<td><strong>' + escapeHtml(st.branchName) + '</strong></td>' +
       '<td>' + (st.director ? (escapeHtml(st.director.name) + ' 지점원장') : '미등록') + '</td>' +
       '<td>' + st.designers.length + '명</td>' +
-      '<td><strong>' + formatNumber(st.totalRevenue, 1) + '만원</strong> / ' + formatNumber(st.targetRevenue) + '만원</td>' +
-      '<td>' + formatNumber(st.actualProfit) + '만원 / ' + formatNumber(st.targetProfit) + '만원</td>' +
+      '<td><strong>' + formatManwon(st.totalRevenue, 1) + '</strong> / ' + formatManwon(st.targetRevenue, 0) + '</td>' +
+      '<td>' + formatManwon(st.actualProfit, 0) + ' / ' + formatManwon(st.targetProfit, 0) + '</td>' +
       '<td>' + st.avgRevisitRate.toFixed(1) + '%</td>' +
       '<td>' + formatNumber(st.avgUnitPrice) + '원</td>' +
       '<td><span class="badge badge-champagne">' + st.directorKpiScore.toFixed(1) + '점</span></td>' +
@@ -1842,7 +1850,7 @@ function buildCoachingKpiSnapshotString(member, ymKey) {
   const targetYm = resolveTargetMonthKey(ymKey || selectedPeriodMonth);
   const st = aggregateMemberMetrics(member, targetYm);
   return '[' + formatSelectedMonthLabel(targetYm) + ' KPI 성적표] 매출 ' +
-    formatNumber(st.revenue, 1) + '/' + formatNumber(st.target.targetRevenue) + '만원 · ' +
+    formatManwon(st.revenue, 1) + ' / ' + formatManwon(st.target.targetRevenue, 0) + ' · ' +
     '총고객 ' + st.totalCust + '명(재방문 ' + st.revisitCust + '+신규 ' + st.newCust + ') · ' +
     '재방문율 ' + st.revisitRate.toFixed(1) + '%(목표 ' + st.target.targetRevisitRate + '%) · ' +
     '객단가 ' + formatNumber(st.unitPrice) + '원 · 종합 ' + st.totalScore.toFixed(1) + '점';
@@ -1893,7 +1901,7 @@ function applyCoachingTemplate(templateType) {
   } else {
     titleInput.value = '[' + monthKo + '] 월간 목표 달성 우수 성과 격려 및 성장 피드백';
     contentInput.value =
-      '1. 현재 현황: ' + memName + '님 당월 매출 ' + (st ? formatNumber(st.revenue, 1) : '0') + '만원 · 종합 KPI ' + (st ? st.totalScore.toFixed(1) : '0.0') + '점 달성!\n' +
+      '1. 현재 현황: ' + memName + '님 당월 매출 ' + (st ? formatManwon(st.revenue, 1) : '0만원') + ' · 종합 KPI ' + (st ? st.totalScore.toFixed(1) : '0.0') + '점 달성!\n' +
       '2. 칭찬 포인트: 꾸준한 고객 관리와 밝은 매장 에너지로 지점 매출 성장에 크게 기여함\n' +
       '3. 다음 달 성장 목표: 현재의 높은 재방문율을 유지하면서 시그니처 스타일 브랜딩 강화';
   }

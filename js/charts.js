@@ -70,10 +70,20 @@ function computeMonthlyAxisScale(maxDataVal) {
 function formatBarTopValue(v, suffix) {
   const num = Number(v) || 0;
   if (num <= 0) return '0';
+  if (suffix === '만') {
+    return formatManwonChartCompact(num, true);
+  }
   const disp = num >= 1000
     ? formatNumber(Math.round(num))
     : (Number.isInteger(num) ? String(num) : num.toFixed(1));
   return disp + (suffix || '');
+}
+
+function formatChartAxisTick(val, isManwon, axisMax) {
+  const num = Number(val) || 0;
+  if (num === 0) return '0';
+  if (!isManwon) return formatNumber(Math.round(num));
+  return formatManwonChartCompact(num, axisMax >= 10000);
 }
 
 function drawBarValueLabel(ctx, text, x, y, isZero) {
@@ -94,6 +104,7 @@ function drawBarValueLabel(ctx, text, x, y, isZero) {
 /* 월별 / 연별 단위 전용 막대 + 추세선 + 목표 기준선 복합 차트 */
 function drawMonthlyComboChart(canvasId, labels, values, barLabel, barColor, targetVal, targetLabel, suffix) {
   const unitSuffix = suffix || '';
+  const isManwon = unitSuffix === '만';
   const canvas = document.getElementById(canvasId);
   const prep = prepareCanvas(canvas);
   if (!prep) return;
@@ -103,7 +114,7 @@ function drawMonthlyComboChart(canvasId, labels, values, barLabel, barColor, tar
 
   const padTop = 52;
   const padBottom = 42;
-  const padLeft = 58;
+  const padLeft = isManwon ? 62 : 58;
   const padRight = 20;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
@@ -156,7 +167,7 @@ function drawMonthlyComboChart(canvasId, labels, values, barLabel, barColor, tar
     ctx.fillStyle = '#6E5D53';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(formatNumber(tickVal), padLeft - 8, y);
+    ctx.fillText(formatChartAxisTick(tickVal, isManwon, maxVal), padLeft - 8, y);
   });
 
   /* 좌측 세로 기준선 */
@@ -254,6 +265,7 @@ function drawMonthlyComboChart(canvasId, labels, values, barLabel, barColor, tar
 
 function drawGroupedBarChart(canvasId, labels, datasets, unitSuffix) {
   const suffix = unitSuffix || '';
+  const isManwon = suffix === '만';
   const canvas = document.getElementById(canvasId);
   const prep = prepareCanvas(canvas);
   if (!prep) return;
@@ -269,7 +281,7 @@ function drawGroupedBarChart(canvasId, labels, datasets, unitSuffix) {
   const isIndivMonthly = canvasId === 'indivMonthlyCanvas';
   const padTop = isIndivMonthly ? 50 : 38;
   const padBottom = 42;
-  const padLeft = 56;
+  const padLeft = isManwon ? 62 : 56;
   const padRight = 18;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
@@ -319,7 +331,7 @@ function drawGroupedBarChart(canvasId, labels, datasets, unitSuffix) {
     ctx.fillStyle = '#6E5D53';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(formatNumber(val), padLeft - 8, y);
+    ctx.fillText(formatChartAxisTick(val, isManwon, maxVal), padLeft - 8, y);
   });
 
   const groupW = plotW / labels.length;
@@ -349,7 +361,7 @@ function drawGroupedBarChart(canvasId, labels, datasets, unitSuffix) {
       ctx.fill();
 
       if (v > 0) {
-        const showUnit = labels.length <= 8 ? suffix : '';
+        const showUnit = (labels.length <= 8 || isManwon) ? suffix : '';
         pendingLabels.push({
           txt: formatBarTopValue(v, showUnit),
           cx: x + barW / 2,
@@ -381,7 +393,7 @@ function drawGroupedBarChart(canvasId, labels, datasets, unitSuffix) {
   });
 }
 
-function drawLineTrendChart(canvasId, labels, seriesList) {
+function drawLineTrendChart(canvasId, labels, seriesList, isManwon) {
   const canvas = document.getElementById(canvasId);
   const prep = prepareCanvas(canvas);
   if (!prep) return;
@@ -396,7 +408,7 @@ function drawLineTrendChart(canvasId, labels, seriesList) {
 
   const padTop = 34;
   const padBottom = 38;
-  const padLeft = 54;
+  const padLeft = isManwon ? 62 : 54;
   const padRight = 20;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
@@ -431,9 +443,9 @@ function drawLineTrendChart(canvasId, labels, seriesList) {
     ctx.stroke();
 
     ctx.fillStyle = '#75645B';
-    ctx.font = '400 11px "Inter", sans-serif';
+    ctx.font = '400 11px "Inter", "Noto Sans KR", sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(formatNumber(Math.round(maxVal * ratio)), padLeft - 8, y + 4);
+    ctx.fillText(formatChartAxisTick(maxVal * ratio, Boolean(isManwon), maxVal), padLeft - 8, y + 4);
   }
 
   const getX = function(i) {
@@ -739,12 +751,12 @@ function renderIndividualMonthlySection() {
       '명'
     );
   } else {
-    let barLabel = '월별 매출(만원)';
+    let barLabel = '월별 매출';
     let targetVal = indivGraphUnit === 'month' ? curMonthTarget.targetRevenue : avgMonthlyTargetRev;
     let targetLabel = indivGraphUnit === 'month'
-      ? (monthLabelKo + ' 목표 ' + formatNumber(curMonthTarget.targetRevenue) + '만원')
-      : ('월평균 목표 ' + formatNumber(avgMonthlyTargetRev) + '만원 (연 ' + formatNumber(sumAnnualTargetRev) + '만)');
-    let suffix = '';
+      ? (monthLabelKo + ' 목표 ' + formatManwon(curMonthTarget.targetRevenue, 0))
+      : ('월평균 목표 ' + formatManwon(avgMonthlyTargetRev, 0) + ' (연 ' + formatManwon(sumAnnualTargetRev, 0) + ')');
+    let suffix = '만';
     let barColor = '#B08968';
     let values = monthlyData.map(function(d) { return d.revenue; });
 
@@ -768,7 +780,7 @@ function renderIndividualMonthlySection() {
       barLabel = '월별 객단가(원)';
       targetVal = indivGraphUnit === 'month' ? curMonthTarget.targetUnitPrice : avgMonthlyTargetUnit;
       targetLabel = indivGraphUnit === 'month'
-        ? (monthLabelKo + ' 목표 ' + formatNumber(curMonthTarget.targetUnitPrice) + '원' + (curMonthTarget.unitPriceRange ? (' (' + curMonthTarget.unitPriceRange + ')') : ''))
+        ? (monthLabelKo + ' 목표 ' + formatNumber(curMonthTarget.targetUnitPrice) + '원' + (curMonthTarget.unitPriceRange ? (' (' + curMonthTarget.unitPriceRange) + ')' : ''))
         : ('연평균 목표 ' + formatNumber(avgMonthlyTargetUnit) + '원');
       suffix = '';
       barColor = '#8E6A4B';
@@ -781,7 +793,7 @@ function renderIndividualMonthlySection() {
   const cellsHtml = monthlyData.map(function(d) {
     let valText = '-';
     if (d.hasData) {
-      if (metric === 'revenue') valText = formatNumber(d.revenue, 1) + '만';
+      if (metric === 'revenue') valText = formatManwonChartCompact(d.revenue, true);
       else if (metric === 'kpi') valText = d.kpiScore.toFixed(1) + '점';
       else if (metric === 'revisitRate') valText = d.revisitRate.toFixed(1) + '%';
       else if (metric === 'unitPrice') valText = formatNumber(Math.round(d.unitPrice / 1000)) + '천원';
@@ -792,7 +804,7 @@ function renderIndividualMonthlySection() {
     return '<div class="' + cellClasses + '" title="클릭하여 ' + d.monthLabel + ' 매출·KPI 점수 확인" onclick="onGlobalPeriodMonthChange(\'' + d.ym + '\')">' +
       '<div class="mc-month">' + (isSelectedYm ? ('● ' + d.monthLabel) : d.monthLabel) + '</div>' +
       '<div class="mc-val">' + valText + '</div>' +
-      '<div class="mc-target">목표 ' + formatNumber(d.target.targetRevenue) + '만</div>' +
+      '<div class="mc-target">목표 ' + formatManwonChartCompact(d.target.targetRevenue, true) + '</div>' +
       '<div class="mc-score">' + (d.hasData ? (d.kpiScore.toFixed(1) + '점') : '0.0점') + '</div>' +
     '</div>';
   }).join('');
@@ -804,7 +816,7 @@ function renderIndividualMonthlySection() {
       '<div class="cal-summary-bar">' +
         '<strong>📅 ' + monthLabelKo + ' 월간 성과 요약 (해당 월 목표치 기준)</strong>' +
         '<div style="display:flex; flex-wrap:wrap; gap:12px;">' +
-          '<span>매출: <strong>' + formatNumber(ms.revenue, 1) + '만원</strong> / 월목표 ' + formatNumber(curMonthTarget.targetRevenue) + '만</span>' +
+          '<span>매출: <strong>' + formatManwon(ms.revenue, 1) + '</strong> / 월목표 ' + formatManwon(curMonthTarget.targetRevenue, 0) + '</span>' +
           '<span>총고객: <strong>' + formatNumber(ms.totalCust) + '명</strong> (재방문 ' + formatNumber(ms.revisitCust) + '명 + 신규 ' + formatNumber(ms.newCust) + '명 / 신규목표 ' + curMonthTarget.targetNewCustomers + '명)</span>' +
           '<span>재방문율: <strong>' + ms.revisitRate.toFixed(1) + '%</strong> / 목표 ' + curMonthTarget.targetRevisitRate + '%</span>' +
           '<span>객단가: <strong>' + formatNumber(ms.unitPrice) + '원</strong> / 목표 ' + formatNumber(curMonthTarget.targetUnitPrice) + '원' + (curMonthTarget.unitPriceRange ? (' (' + escapeHtml(curMonthTarget.unitPriceRange) + ')') : '') + '</span>' +
@@ -834,7 +846,7 @@ function renderIndividualMonthlySection() {
     '<div class="cal-summary-bar">' +
       '<strong>🗓️ ' + yearStr + '년 월별 목표치 기준 연간 통계 (' + activeMonths.length + '개월 실적 / 총 ' + yearRecs.length + '건)</strong>' +
       '<div style="display:flex; flex-wrap:wrap; gap:12px;">' +
-        '<span>연간 누적 매출: <strong>' + formatNumber(yearTotalRev, 1) + '만원</strong> / 12개월 목표합계 ' + formatNumber(sumAnnualTargetRev) + '만 (' + yearAchRate.toFixed(1) + '%)</span>' +
+        '<span>연간 누적 매출: <strong>' + formatManwon(yearTotalRev, 1) + '</strong> / 12개월 목표합계 ' + formatManwon(sumAnnualTargetRev, 0) + ' (' + yearAchRate.toFixed(1) + '%)</span>' +
         '<span>연간 총 고객: <strong>' + formatNumber(yearTotalCust) + '명</strong> (재방문 ' + formatNumber(yearRevisitCust) + '명 + 신규 ' + formatNumber(yearNewCust) + '명 · 재방문율 ' + yearRevisitRate.toFixed(1) + '%)</span>' +
         '<span>월별 목표 기준 연간 KPI 점수: <strong style="color:var(--champagne-dark);">' + yearAvgKpi.toFixed(1) + '점 / 100점</strong></span>' +
       '</div>' +
@@ -870,6 +882,7 @@ function renderAllCharts() {
     }
 
     const metric = document.getElementById('chartMetricSelect').value || 'revenue';
+    const isRevMetric = metric === 'revenue';
     const activeYearStr = selectedPeriodYear || (selectedPeriodMonth ? selectedPeriodMonth.slice(0, 4) : String(new Date().getFullYear()));
     const monthKeys12 = getMonthlyBucketKeysForYear(activeYearStr);
 
@@ -892,7 +905,7 @@ function renderAllCharts() {
           : [0];
         return { label: b, color: colors[idx], values: vals };
       });
-      drawLineTrendChart('trendChartCanvas', labels, series);
+      drawLineTrendChart('trendChartCanvas', labels, series, isRevMetric);
 
       if (appState.members.length > 0) {
         const mLabels = appState.members.map(function(m) { return m.name; });
@@ -930,7 +943,8 @@ function renderAllCharts() {
                 return computeBucketMetric(branchRecs.filter(function(r) { return getBucketKey(r.date) === bk; }), metric, getDefaultDesignerTargetForMonth(ym));
               })
             : [0]
-        }]
+        }],
+        isRevMetric
       );
 
       drawGroupedBarChart(
@@ -952,7 +966,7 @@ function renderAllCharts() {
     drawGroupedBarChart('branchRevChartCanvas', BRANCHES, [
       { label: '목표 매출', color: '#E5DCCB', values: bStats.map(function(b) { return b.targetRevenue; }) },
       { label: '실적 매출', color: '#2C221E', values: bStats.map(function(b) { return Number(b.totalRevenue.toFixed(1)); }) }
-    ], '');
+    ], '만');
     drawGroupedBarChart('branchKpiChartCanvas', BRANCHES, [
       { label: '지점원장 KPI 점수', color: '#6B7F6E', values: bStats.map(function(b) { return Number(b.directorKpiScore.toFixed(1)); }) }
     ], '점');

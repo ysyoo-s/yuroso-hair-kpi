@@ -834,7 +834,7 @@ function applyExtractedPosRecords(records, thumbUrl, sourceLabel) {
     document.getElementById('posMultiResultWrap').classList.add('hidden');
     setPosStatusUi(
       '✅ <strong>[' + escapeHtml(sourceLabel) + '] 3초 자동 입력 완료!</strong><br />' +
-      '개인매출 <strong>' + formatNumber(r.revenueManwon, 1) + '만원</strong>' +
+      '개인매출 <strong>' + formatManwon(r.revenueManwon, 1) + '</strong>' +
       ' · 재방문 <strong>' + r.revisitCust + '명</strong> · 신규 <strong>' + r.newCust + '명</strong> (총 ' + (r.revisitCust + r.newCust || r.totalCust) + '명) → 아래 CRM 5대 지표 입력칸에 자동 반영되었습니다.',
       thumbUrl,
       true
@@ -861,7 +861,7 @@ function applyExtractedPosRecords(records, thumbUrl, sourceLabel) {
     return '<tr>' +
       '<td><strong>' + escapeHtml(item.name) + '</strong></td>' +
       '<td>' + matchBadge + '</td>' +
-      '<td><strong>' + formatNumber(item.revenueManwon, 1) + '만원</strong></td>' +
+      '<td><strong>' + formatManwon(item.revenueManwon, 1) + '</strong></td>' +
       '<td>재방문 ' + item.revisitCust + ' / 신규 ' + item.newCust + '명 (총 ' + totCust + '명)</td>' +
       '<td>' + formatNumber(item.unitPrice || 0) + '원</td>' +
       '<td><button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:11px;" onclick="selectMultiPosRow(' + idx + ')">폼에 채우기</button></td>' +
@@ -940,7 +940,7 @@ function applyAllMatchedPosRecordsToCrm() {
       isManualUnitPrice: Boolean(hasExplicitDiffUp),
       revisitRate: Number(kpi.revisitRate.toFixed(1)),
       kpiScore: Number(kpi.totalScore.toFixed(1)),
-      memo: 'POS·엑셀 자동정산 반영' + (item.retailManwon > 0 ? (' (점판 ' + item.retailManwon + '만원)') : '')
+      memo: 'POS·엑셀 자동정산 반영' + (item.retailManwon > 0 ? (' (점판 ' + formatManwon(item.retailManwon, 1) + ')') : '')
     };
 
     if (existingIdx >= 0) {
