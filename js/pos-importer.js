@@ -912,7 +912,7 @@ function applyAllMatchedPosRecordsToCrm() {
     const hasExplicitDiffUp = item.unitPrice > 0 && autoUp > 0 && Math.abs(item.unitPrice - autoUp) > 5;
     const unitPrice = hasExplicitDiffUp
       ? Math.round(item.unitPrice)
-      : (target.presetUnitPrice > 0 ? Math.round(target.presetUnitPrice) : (autoUp || Math.round(item.unitPrice || 0)));
+      : (autoUp || Math.round(item.unitPrice || 0));
 
     const kpi = computeDesignerKpiFromMetrics({
       revenue: revenue,

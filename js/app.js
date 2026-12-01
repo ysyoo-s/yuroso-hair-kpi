@@ -781,9 +781,7 @@ function renderDashboardPanel() {
     }
 
     kpiContainer.classList.toggle('hidden', !vis.designerShowKpi && !topAdmin);
-    const unitSub = myStat.target.unitPriceRange
-      ? ('목표 ' + formatNumber(myStat.target.targetUnitPrice) + '원 (' + escapeHtml(myStat.target.unitPriceRange) + ')')
-      : ('목표 ' + formatNumber(myStat.target.targetUnitPrice) + '원');
+    const unitSub = '목표 ' + formatNumber(myStat.target.targetUnitPrice) + '원';
 
     kpiContainer.innerHTML = [
       buildKpiCardHtml('① 개인매출', '40%', (vis.colRevenue || topAdmin) ? formatManwon(myStat.revenue, 1) : '비공개', '목표 ' + formatManwon(myStat.target.targetRevenue, 0), myStat.scoreRev.toFixed(1) + ' / 40점', false, (vis.colRevenue || topAdmin) ? formatMomDeltaChipHtml(myStat.revenue, hasPrevMy ? prevMy.revenue : 0, '만원', 1, hasPrevMy) : ''),
@@ -836,7 +834,7 @@ function renderMemberPerformanceTable(memberList, unmasked) {
       ((vis.colTotalCust || unmasked) ? '<th>총 고객수 (재방문+신규)</th>' : '') +
       ((vis.colNewCust || unmasked) ? '<th>신규 고객수</th>' : '') +
       ((vis.colRevisitRate || unmasked) ? '<th>재방문 비율</th>' : '') +
-      ((vis.colUnitPrice || unmasked) ? '<th>객단가 / 목표(범위)</th>' : '') +
+      ((vis.colUnitPrice || unmasked) ? '<th>객단가 / 목표</th>' : '') +
       ((vis.colKpiScore || unmasked) ? '<th>KPI 점수 (전월대비)</th>' : '') +
       '<th>' + (hasAnyManageable ? '성과 그래프 · 목표 설정' : '성과 그래프') + '</th>' +
     '</tr>';
@@ -855,7 +853,6 @@ function renderMemberPerformanceTable(memberList, unmasked) {
     const hasPrev = Boolean(prevSt && prevSt.recordCount > 0);
     const revMomChip = hasPrev ? (' ' + formatMomDeltaChipHtml(st.revenue, prevSt.revenue, '만', 1, true)) : '';
     const kpiMomChip = hasPrev ? (' ' + formatMomDeltaChipHtml(st.totalScore, prevSt.totalScore, '점', 1, true)) : '';
-    const rangeLabel = st.target.unitPriceRange ? (' · ' + escapeHtml(st.target.unitPriceRange)) : '';
     const roleBadgeClass = (m.role === 'ceo' || m.isSystemCeo)
       ? 'badge-champagne'
       : (m.role === 'director' ? 'badge-champagne-soft' : 'badge-sage');
@@ -870,7 +867,7 @@ function renderMemberPerformanceTable(memberList, unmasked) {
       ((vis.colTotalCust || unmasked) ? ('<td><strong>' + formatNumber(st.totalCust) + '명</strong> <span style="font-size:11.5px; color:var(--espresso-muted);">(' + st.revisitCust + '+' + st.newCust + ')</span></td>') : '') +
       ((vis.colNewCust || unmasked) ? ('<td>' + formatNumber(st.newCust) + ' / ' + formatNumber(st.target.targetNewCustomers) + '명</td>') : '') +
       ((vis.colRevisitRate || unmasked) ? ('<td>' + st.revisitRate.toFixed(1) + '% (목표 ' + st.target.targetRevisitRate + '%)</td>') : '') +
-      ((vis.colUnitPrice || unmasked) ? ('<td><strong>' + formatNumber(st.unitPrice) + '원</strong> / 목표 ' + formatNumber(st.target.targetUnitPrice) + '원' + rangeLabel + '</td>') : '') +
+      ((vis.colUnitPrice || unmasked) ? ('<td><strong>' + formatNumber(st.unitPrice) + '원</strong> / 목표 ' + formatNumber(st.target.targetUnitPrice) + '원</td>') : '') +
       ((vis.colKpiScore || unmasked) ? ('<td><span class="badge badge-champagne">' + st.totalScore.toFixed(1) + '점</span>' + kpiMomChip + '</td>') : '') +
       '<td><div style="display:inline-flex; flex-wrap:wrap; align-items:center; gap:5px;"><button type="button" class="btn btn-outline btn-sm" onclick="selectMemberMonthlyChart(\'' + escapeHtml(m.id) + '\')">📈 그래프 보기</button>' + targetBtnHtml + '</div></td>' +
     '</tr>';
@@ -886,7 +883,7 @@ function openMemberTargetEditorFromTable(memberId) {
   openTargetModal(selectedPeriodMonth);
   switchTargetModalTab(3);
   setTimeout(function() {
-    const el = document.getElementById('mt_rev_' + memberId) || document.getElementById('mt_range_' + memberId);
+    const el = document.getElementById('mt_rev_' + memberId) || document.getElementById('mt_up_' + memberId);
     if (el) {
       if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       el.focus();
@@ -920,7 +917,7 @@ function renderAdminMemberWithdrawalTable() {
       '<td>' + (isCeoMem ? '<span style="font-size:12px; color:var(--espresso-muted);">마스터 패스워드</span>' : ('<code>' + escapeHtml(m.password) + '</code>')) + '</td>' +
       '<td>' +
         '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">' +
-          '<span>목표매출 <strong>' + formatManwon(t.targetRevenue, 0, true) + '</strong> · 객단가 <strong>' + formatNumber(t.targetUnitPrice) + '원</strong> ' + (t.unitPriceRange ? ('(' + escapeHtml(t.unitPriceRange) + ')') : '') + '</span>' +
+          '<span>목표매출 <strong>' + formatManwon(t.targetRevenue, 0, true) + '</strong> · 개별 목표 객단가 <strong>' + formatNumber(t.targetUnitPrice) + '원</strong></span>' +
           '<button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:11.5px;" onclick="openMemberTargetEditorFromTable(\'' + escapeHtml(m.id) + '\')">✏️ 개별 목표 수정</button>' +
         '</div>' +
       '</td>' +
@@ -1001,8 +998,7 @@ function getPermittedMembersForCrm() {
   return appState.members.filter(function(m) { return m.id === activeView.memberId; });
 }
 
-function resolveEffectiveUnitPrice(memId, revenueManwon, totalCust, ymKey) {
-  const target = getMemberTarget(memId, ymKey || getCrmTargetMonthKey());
+function resolveEffectiveUnitPrice(memId, revenueManwon, totalCust) {
   const unitInputEl = document.getElementById('crmUnitPriceInput');
   const typedVal = unitInputEl ? Math.max(0, Math.round(Number(unitInputEl.value) || 0)) : 0;
 
@@ -1010,11 +1006,7 @@ function resolveEffectiveUnitPrice(memId, revenueManwon, totalCust, ymKey) {
   if (isCrmUnitPriceManuallyEdited && typedVal > 0) {
     return typedVal;
   }
-  /* 2순위: 목표 설정 / 인라인 패널에서 지정된 객단가 */
-  if (target.presetUnitPrice > 0) {
-    return Math.round(target.presetUnitPrice);
-  }
-  /* 3순위: 개인매출 ÷ 총 고객수 자동계산 */
+  /* 2순위: 개인매출 ÷ 총 고객수 자동계산 */
   if (totalCust > 0 && revenueManwon > 0) {
     return Math.round((revenueManwon * 10000) / totalCust);
   }
@@ -1025,17 +1017,12 @@ function syncComputedUnitPriceInputIfAuto() {
   if (isCrmUnitPriceManuallyEdited) return;
   const unitInputEl = document.getElementById('crmUnitPriceInput');
   if (!unitInputEl) return;
-  const memId = document.getElementById('crmMemberSelect').value;
-  const crmYm = getCrmTargetMonthKey();
-  const target = getMemberTarget(memId, crmYm);
   const rev = Number(document.getElementById('crmRevenueInput').value) || 0;
   const rc = Math.max(0, Math.round(Number(document.getElementById('crmRevisitCustInput').value) || 0));
   const nc = Math.max(0, Math.round(Number(document.getElementById('crmNewCustInput').value) || 0));
   const tc = rc + nc;
 
-  if (target.presetUnitPrice > 0) {
-    unitInputEl.value = Math.round(target.presetUnitPrice);
-  } else if (tc > 0 && rev > 0) {
+  if (tc > 0 && rev > 0) {
     unitInputEl.value = Math.round((rev * 10000) / tc);
   } else {
     unitInputEl.value = '';
@@ -1045,11 +1032,8 @@ function syncComputedUnitPriceInputIfAuto() {
 function updateCrmUnitPriceModeHint(memId, ymKey, effUnitPrice) {
   const hintEl = document.getElementById('crmUnitPriceModeHint');
   if (!hintEl) return;
-  const target = getMemberTarget(memId, ymKey);
   if (isCrmUnitPriceManuallyEdited && effUnitPrice > 0) {
     hintEl.innerHTML = '✏️ <strong style="color:var(--champagne-dark);">직접 입력 객단가(' + formatNumber(effUnitPrice) + '원)</strong> 적용 중 · 비우면 자동계산 복귀';
-  } else if (target.presetUnitPrice > 0) {
-    hintEl.innerHTML = '📌 지정 객단가(<strong>' + formatNumber(target.presetUnitPrice) + '원</strong>) 적용 중 · 직접 입력하여 수정 가능';
   } else if (effUnitPrice > 0) {
     hintEl.innerHTML = '⚡ 매출÷총고객 자동계산(<strong>' + formatNumber(effUnitPrice) + '원</strong>) · 직접 입력 수정 가능';
   } else {
@@ -1116,8 +1100,7 @@ function autoLoadExistingMonthlyCrmRecordIfPresent(forceLoad) {
     const revisitVal = Math.max(0, Math.round(Number(existingRec.revisitCust) || 0));
     const newVal = Math.max(0, Math.round(Number(existingRec.newCust) || 0));
     const totalVal = (revisitVal + newVal) > 0 ? (revisitVal + newVal) : Math.max(0, Math.round(Number(existingRec.totalCust) || 0));
-    const target = getMemberTarget(memId, crmYm);
-    const effUp = computeRecordEffectiveUnitPrice(existingRec, target);
+    const effUp = computeRecordEffectiveUnitPrice(existingRec);
 
     isCrmUnitPriceManuallyEdited = Boolean(existingRec.isManualUnitPrice && effUp > 0);
 
@@ -1235,9 +1218,6 @@ function autoFillTotalFromRevisitAndNew() {
 }
 
 function autoFillUnitPriceFromRevenue() {
-  const memId = document.getElementById('crmMemberSelect').value;
-  const crmYm = getCrmTargetMonthKey();
-  const target = getMemberTarget(memId, crmYm);
   const revManwon = Number(document.getElementById('crmRevenueInput').value) || 0;
   const revisitCust = Math.max(0, Math.round(Number(document.getElementById('crmRevisitCustInput').value) || 0));
   const newCust = Math.max(0, Math.round(Number(document.getElementById('crmNewCustInput').value) || 0));
@@ -1249,8 +1229,7 @@ function autoFillUnitPriceFromRevenue() {
   document.getElementById('crmTotalCustInput').value = totalCust;
   const computed = Math.round((revManwon * 10000) / totalCust);
   document.getElementById('crmUnitPriceInput').value = computed;
-  /* 지정 객단가가 설정된 상태에서도 [매출÷고객수 자동계산]을 누르면 계산값이 우선 적용되도록 처리 */
-  isCrmUnitPriceManuallyEdited = Boolean(target.presetUnitPrice > 0 && computed !== target.presetUnitPrice);
+  isCrmUnitPriceManuallyEdited = false;
   recalcCrmLive();
   showToast('매출÷총고객 기준 객단가(' + formatNumber(computed) + '원)가 반영되었습니다.', 'info');
 }
@@ -1263,12 +1242,10 @@ function syncInlineUnitPriceInputs() {
   const canManageSelected = memId ? canManageMemberTarget(selectedMem) : isTopAdminLogged();
 
   const rangeBadge = document.getElementById('crmLiveTargetRangeBadge');
-  rangeBadge.textContent = target.unitPriceRange
-    ? ('[' + formatSelectedMonthLabel(crmYm) + '] 목표 객단가: ' + formatNumber(target.targetUnitPrice) + '원 (' + target.unitPriceRange + ')')
-    : ('[' + formatSelectedMonthLabel(crmYm) + '] 목표 객단가: ' + formatNumber(target.targetUnitPrice) + '원');
+  rangeBadge.textContent = '[' + formatSelectedMonthLabel(crmYm) + '] 개별 목표 객단가: ' + formatNumber(target.targetUnitPrice) + '원';
 
   document.getElementById('liveUnitPriceLabel').textContent =
-    '객단가 (20% · 목표 ' + formatNumber(target.targetUnitPrice) + '원' + (target.unitPriceRange ? (' / ' + target.unitPriceRange) : '') + ')';
+    '객단가 (20% · 목표 ' + formatNumber(target.targetUnitPrice) + '원)';
 
   const adminUnitPanel = document.getElementById('crmAdminUnitPricePanel');
   if (adminUnitPanel) {
@@ -1277,14 +1254,12 @@ function syncInlineUnitPriceInputs() {
   const panelTitleEl = document.getElementById('crmInlineUnitPanelTitle');
   if (panelTitleEl) {
     panelTitleEl.textContent = isDirectorScopedTargetMode()
-      ? '👔 지점원장 권한 — 선택 소속 디자이너 지정 객단가 · 목표 객단가 · 값 범위 설정'
-      : '👑 대표원장 · 관리자 — 선택 인원 지정 객단가 · 목표 객단가 · 값 범위 자유 설정';
+      ? '👔 지점원장 권한 — 선택 소속 디자이너 개별 목표 객단가 (원) 설정'
+      : '👑 대표원장 · 관리자 — 선택 인원 개별 목표 객단가 (원) 설정';
   }
 
   if (canManageSelected) {
-    document.getElementById('inlinePresetUnitPrice').value = target.presetUnitPrice > 0 ? target.presetUnitPrice : '';
     document.getElementById('inlineTargetUnitPrice').value = target.targetUnitPrice || '';
-    document.getElementById('inlineUnitPriceRange').value = target.unitPriceRange || '';
   }
 }
 
@@ -1294,58 +1269,45 @@ function saveInlineUnitPriceSettings() {
   const canManageSelected = memId ? canManageMemberTarget(selectedMem) : isTopAdminLogged();
 
   if (!canManageSelected) {
-    showToast('해당 인원의 객단가 목표 설정 권한이 없습니다.', 'error');
+    showToast('해당 인원의 개별 목표 객단가 설정 권한이 없습니다.', 'error');
     return;
   }
 
   const crmYm = getCrmTargetMonthKey();
-  const presetVal = Math.max(0, Math.round(Number(document.getElementById('inlinePresetUnitPrice').value) || 0));
   const targetVal = Math.max(1, Math.round(Number(document.getElementById('inlineTargetUnitPrice').value) || 100000));
-  const rangeStr = document.getElementById('inlineUnitPriceRange').value.trim();
   const bucket = ensureMonthlyTargetBucket(crmYm);
 
   if (memId) {
     const existingMonth = getMemberTarget(memId, crmYm);
     const updatedObj = Object.assign({}, existingMonth, {
-      presetUnitPrice: presetVal,
-      targetUnitPrice: targetVal,
-      unitPriceRange: rangeStr
+      targetUnitPrice: targetVal
     });
     bucket.memberTargets[memId] = updatedObj;
     appState.memberTargets[memId] = Object.assign({}, appState.memberTargets[memId] || existingMonth, {
-      presetUnitPrice: presetVal,
-      targetUnitPrice: targetVal,
-      unitPriceRange: rangeStr
+      targetUnitPrice: targetVal
     });
 
     if (isTopAdminLogged() && selectedMem && selectedMem.role === 'director' && selectedMem.branch) {
       const curDt = getDirectorTarget(selectedMem.branch, crmYm);
       bucket.directorTargets[selectedMem.branch] = Object.assign({}, curDt, {
-        targetUnitPrice: targetVal,
-        unitPriceRange: rangeStr
+        targetUnitPrice: targetVal
       });
       appState.directorTargets[selectedMem.branch] = Object.assign({}, appState.directorTargets[selectedMem.branch] || curDt, {
-        targetUnitPrice: targetVal,
-        unitPriceRange: rangeStr
+        targetUnitPrice: targetVal
       });
     }
   } else if (isTopAdminLogged()) {
-    appState.defaultDesignerTarget.presetUnitPrice = presetVal;
     appState.defaultDesignerTarget.targetUnitPrice = targetVal;
-    appState.defaultDesignerTarget.unitPriceRange = rangeStr;
   }
 
-  /* 새 지정 객단가(또는 0=자동계산 해제)가 입력란과 기존 저장된 CRM 실적 모두에 즉시 반영되도록 동기화 */
-  isCrmUnitPriceManuallyEdited = false;
   syncCrmRecordsForTargetChanges(
     new Set([crmYm]),
-    memId ? new Set([memId]) : null,
-    new Set([memId || '*'])
+    memId ? new Set([memId]) : null
   );
   resetCrmAutoLoadKey();
   saveStateEverywhere(true);
   renderWorkspaceAll();
-  showToast(formatSelectedMonthLabel(crmYm) + ' 객단가 설정이 저장되어 실적·점수·그래프에 즉시 반영되었습니다.', 'success');
+  showToast(formatSelectedMonthLabel(crmYm) + ' 개별 목표 객단가(' + formatNumber(targetVal) + '원)가 저장되어 점수·그래프에 즉시 반영되었습니다.', 'success');
 }
 
 function onKpiSimulatorDirectInput() {
@@ -1413,7 +1375,7 @@ function updateKpiSimulatorUi(syncInputBoxes) {
   const baseRevisit = Math.max(0, Math.round(Number(document.getElementById('crmRevisitCustInput').value) || 0));
   const baseNew = Math.max(0, Math.round(Number(document.getElementById('crmNewCustInput').value) || 0));
   const baseTotal = baseRevisit + baseNew;
-  const baseUnit = resolveEffectiveUnitPrice(memId, baseRev, baseTotal, crmYm);
+  const baseUnit = resolveEffectiveUnitPrice(memId, baseRev, baseTotal);
   const baseKpi = computeDesignerKpiFromMetrics({
     revenue: baseRev,
     totalCust: baseTotal,
@@ -1437,8 +1399,6 @@ function updateKpiSimulatorUi(syncInputBoxes) {
       } else {
         simUnit = baseUnit;
       }
-    } else if (target.presetUnitPrice > 0) {
-      simUnit = Math.round(target.presetUnitPrice);
     } else if (simTotal > 0 && simRev > 0) {
       simUnit = Math.round((simRev * 10000) / simTotal);
     } else {
@@ -2040,16 +2000,18 @@ function openTargetModal(explicitYm) {
   if (dirScoped) {
     document.getElementById('targetModalBadge').textContent = managedBranch + ' 지점원장';
     document.getElementById('targetModalTitle').textContent =
-      '🎯 ' + managedBranch + ' 소속 디자이너 월별 목표치 · 객단가 설정';
+      '🎯 ' + managedBranch + ' 소속 디자이너 월별 목표치 설정';
     document.getElementById('targetSubTab3').textContent =
-      '✂️ ' + managedBranch + ' 소속 디자이너 개별 목표치 · 객단가 범위';
+      '✂️ ' + managedBranch + ' 소속 디자이너 개별 목표치';
   } else {
     const ceoOnly = isCeoViewVisible();
     document.getElementById('targetModalBadge').textContent = ceoOnly ? '대표원장 전용' : '관리자 목표 관리';
     document.getElementById('targetModalTitle').textContent =
-      '🎯 월별 매장 · 지점원장 · 디자이너 목표치 및 객단가 범위 설정';
+      '🎯 월별 매장 · 지점원장 · 디자이너 목표치 설정';
+    document.getElementById('targetSubTab2').textContent =
+      '② 지점원장 월별 목표치';
     document.getElementById('targetSubTab3').textContent =
-      '③ 대표원장 · 지점원장 · 디자이너 개별 목표치 · 객단가 범위';
+      '③ 대표원장 · 지점원장 · 디자이너 개별 목표치';
   }
 
   renderTargetModalPanes();
@@ -2103,7 +2065,7 @@ function renderTargetModalPanes(sourceMonthOverride) {
   const managedBranch = getDirectorManagedBranch();
 
   const titleLbl = document.getElementById('targetModalMonthTitleLabel');
-  if (titleLbl) titleLbl.textContent = dispMonth + ' 목표치 · 객단가 범위';
+  if (titleLbl) titleLbl.textContent = dispMonth + ' 목표치';
 
   const hasMonthCustom = Boolean(appState.monthlyTargets && appState.monthlyTargets[targetModalSelectedMonth]);
   const customBadge = document.getElementById('targetModalMonthCustomBadge');
@@ -2127,7 +2089,7 @@ function renderTargetModalPanes(sourceMonthOverride) {
     const scopeNoticeHtml =
       '<div style="background:var(--champagne-bg); border:1px solid rgba(176,137,104,0.4); border-radius:12px; padding:14px 16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">' +
         '<div style="font-size:13px; color:var(--espresso); line-height:1.5;">' +
-          '👔 <strong>' + escapeHtml(managedBranch) + ' 지점원장 권한:</strong> 소속 디자이너(<strong>' + branchDesigners.length + '명</strong>)의 월별 목표매출 · 목표 재방문율 · 목표 신규고객수 · 지정/목표 객단가를 직접 설정할 수 있습니다.' +
+          '👔 <strong>' + escapeHtml(managedBranch) + ' 지점원장 권한:</strong> 소속 디자이너(<strong>' + branchDesigners.length + '명</strong>)의 월별 목표매출 · 목표 재방문율 · 목표 신규고객수 · 개별 목표 객단가(원)를 직접 설정할 수 있습니다.' +
         '</div>' +
         '<span class="badge badge-sage">소속 디자이너 ' + branchDesigners.length + '명</span>' +
       '</div>';
@@ -2148,15 +2110,13 @@ function renderTargetModalPanes(sourceMonthOverride) {
             '<strong>✂️ ' + escapeHtml(m.name) + '</strong>' +
             '<span class="badge badge-sage">' + escapeHtml(m.branch) + ' · 디자이너</span>' +
           '</div>' +
-          '<span style="font-size:11.5px; color:var(--espresso-muted);">' + dispMonth + ' 개별 목표치 · 객단가 설정</span>' +
+          '<span style="font-size:11.5px; color:var(--espresso-muted);">' + dispMonth + ' 개별 목표치</span>' +
         '</div>' +
-        '<div class="target-form-grid-3">' +
+        '<div class="target-form-grid-4">' +
           '<div><label class="field-label">개별 월 목표매출 (만원)</label><input type="number" class="input" id="mt_rev_' + m.id + '" value="' + mt.targetRevenue + '" /></div>' +
           '<div><label class="field-label">개별 목표 재방문율 (%)</label><input type="number" step="0.1" class="input" id="mt_revrate_' + m.id + '" value="' + mt.targetRevisitRate + '" /></div>' +
           '<div><label class="field-label">개별 목표 신규고객수 (명)</label><input type="number" class="input" id="mt_new_' + m.id + '" value="' + mt.targetNewCustomers + '" /></div>' +
-          '<div><label class="field-label">지정 객단가 직접 작성 (원, 0=자동)</label><input type="number" class="input" id="mt_preset_up_' + m.id + '" value="' + (mt.presetUnitPrice || 0) + '" /></div>' +
           '<div><label class="field-label">개별 목표 객단가 (원)</label><input type="number" class="input" id="mt_up_' + m.id + '" value="' + mt.targetUnitPrice + '" /></div>' +
-          '<div><label class="field-label">개별 목표 객단가 값 범위 (자유 작성)</label><input type="text" class="input" id="mt_range_' + m.id + '" value="' + escapeHtml(mt.unitPriceRange || '') + '" placeholder="예: 90,000원 ~ 140,000원" /></div>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -2187,9 +2147,7 @@ function renderTargetModalPanes(sourceMonthOverride) {
     const dir = appState.members.find(function(m) { return m.branch === b && m.role === 'director'; });
     const dirMt = dir ? getMemberTarget(dir.id, ym) : null;
     const effTargetUnit = dirMt ? dirMt.targetUnitPrice : (dt.targetUnitPrice || 100000);
-    const effRange = dirMt ? dirMt.unitPriceRange : (dt.unitPriceRange || '80,000원 ~ 150,000원');
     const syncUpAttr = dir ? (' oninput="syncDirectorModalFieldToMember(\'' + escapeHtml(dir.id) + '\', \'up\', this.value)"') : '';
-    const syncRangeAttr = dir ? (' oninput="syncDirectorModalFieldToMember(\'' + escapeHtml(dir.id) + '\', \'range\', this.value)"') : '';
     return '<div style="background:var(--ivory); border:1px solid var(--ivory-border); border-radius:12px; padding:16px;">' +
       '<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;">' +
         '<strong style="font-size:14.5px;">👔 ' + escapeHtml(b) + ' 지점원장 월별 목표치 (' + (dir ? (escapeHtml(dir.name) + ' 지점원장') : '지점원장 미등록') + ')</strong>' +
@@ -2200,8 +2158,7 @@ function renderTargetModalPanes(sourceMonthOverride) {
         '<div><label class="field-label">디자이너 평균 목표성장률 (%, 30%)</label><input type="number" step="0.1" class="input" id="dt_grow_' + idx + '" value="' + dt.targetAvgGrowth + '" /></div>' +
         '<div><label class="field-label">지점 목표 재방문율 (%, 20%)</label><input type="number" step="0.1" class="input" id="dt_revrate_' + idx + '" value="' + dt.targetRevisitRate + '" /></div>' +
         '<div><label class="field-label">직원 성장·유지 평가점수 (0~100, 15%)</label><input type="number" min="0" max="100" class="input" id="dt_ret_' + idx + '" value="' + dt.retentionScore + '" /></div>' +
-        '<div><label class="field-label">지점원장 목표 객단가 (원)</label><input type="number" class="input" id="dt_up_' + idx + '" value="' + effTargetUnit + '"' + syncUpAttr + ' /></div>' +
-        '<div><label class="field-label">지점원장 목표 객단가 범위</label><input type="text" class="input" id="dt_range_' + idx + '" value="' + escapeHtml(effRange) + '" placeholder="예: 90,000원 ~ 160,000원"' + syncRangeAttr + ' /></div>' +
+        '<div><label class="field-label">지점원장 개별 목표 객단가 (원)</label><input type="number" class="input" id="dt_up_' + idx + '" value="' + effTargetUnit + '"' + syncUpAttr + ' /></div>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -2210,16 +2167,14 @@ function renderTargetModalPanes(sourceMonthOverride) {
   const defaultBox =
     '<div style="background:var(--champagne-bg); border:1px solid rgba(176,137,104,0.35); border-radius:12px; padding:16px;">' +
       '<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;">' +
-        '<strong style="font-size:14px;">📌 신규 가입 디자이너 기본 목표치 · 기본 객단가 범위 (' + dispMonth + ')</strong>' +
+        '<strong style="font-size:14px;">📌 신규 가입 디자이너 기본 목표치 (' + dispMonth + ')</strong>' +
         '<span class="badge badge-champagne">기본 기준값</span>' +
       '</div>' +
-      '<div class="target-form-grid-3">' +
+      '<div class="target-form-grid-4">' +
         '<div><label class="field-label">기본 목표매출 (만원)</label><input type="number" class="input" id="def_t_rev" value="' + def.targetRevenue + '" /></div>' +
         '<div><label class="field-label">기본 목표 재방문율 (%)</label><input type="number" step="0.1" class="input" id="def_t_revrate" value="' + def.targetRevisitRate + '" /></div>' +
         '<div><label class="field-label">기본 목표 신규고객수 (명)</label><input type="number" class="input" id="def_t_new" value="' + def.targetNewCustomers + '" /></div>' +
-        '<div><label class="field-label">기본 지정 객단가 (원, 0=자동)</label><input type="number" class="input" id="def_t_preset_up" value="' + (def.presetUnitPrice || 0) + '" /></div>' +
-        '<div><label class="field-label">기본 목표 객단가 (원)</label><input type="number" class="input" id="def_t_up" value="' + def.targetUnitPrice + '" /></div>' +
-        '<div><label class="field-label">기본 목표 객단가 범위 (자유 작성)</label><input type="text" class="input" id="def_t_range" value="' + escapeHtml(def.unitPriceRange || '') + '" placeholder="예: 80,000원 ~ 150,000원" /></div>' +
+        '<div><label class="field-label">개별 목표 객단가 (원) — 기본값</label><input type="number" class="input" id="def_t_up" value="' + def.targetUnitPrice + '" /></div>' +
       '</div>' +
     '</div>';
 
@@ -2237,7 +2192,6 @@ function renderTargetModalPanes(sourceMonthOverride) {
     const isDirMem = (m.role === 'director');
     const dirBranchIdx = isDirMem ? BRANCHES.indexOf(m.branch) : -1;
     const syncToDirUpAttr = dirBranchIdx >= 0 ? (' oninput="syncMemberModalFieldToDirector(' + dirBranchIdx + ', \'up\', this.value)"') : '';
-    const syncToDirRangeAttr = dirBranchIdx >= 0 ? (' oninput="syncMemberModalFieldToDirector(' + dirBranchIdx + ', \'range\', this.value)"') : '';
     const roleBadgeCls = isCeoMem
       ? 'badge-champagne'
       : (isDirMem ? 'badge-champagne-soft' : 'badge-sage');
@@ -2248,15 +2202,13 @@ function renderTargetModalPanes(sourceMonthOverride) {
           '<strong>' + roleIcon + escapeHtml(m.name) + '</strong>' +
           '<span class="badge ' + roleBadgeCls + '">' + escapeHtml(m.branch) + ' · ' + formatMemberRoleLabel(m) + '</span>' +
         '</div>' +
-        '<span style="font-size:11.5px; color:var(--espresso-muted);">' + dispMonth + ' 개별 목표치 · 객단가 범위</span>' +
+        '<span style="font-size:11.5px; color:var(--espresso-muted);">' + dispMonth + ' 개별 목표치</span>' +
       '</div>' +
-      '<div class="target-form-grid-3">' +
+      '<div class="target-form-grid-4">' +
         '<div><label class="field-label">개별 월 목표매출 (만원)</label><input type="number" class="input" id="mt_rev_' + m.id + '" value="' + mt.targetRevenue + '" /></div>' +
         '<div><label class="field-label">개별 목표 재방문율 (%)</label><input type="number" step="0.1" class="input" id="mt_revrate_' + m.id + '" value="' + mt.targetRevisitRate + '" /></div>' +
         '<div><label class="field-label">개별 목표 신규고객수 (명)</label><input type="number" class="input" id="mt_new_' + m.id + '" value="' + mt.targetNewCustomers + '" /></div>' +
-        '<div><label class="field-label">지정 객단가 직접 작성 (원, 0=자동)</label><input type="number" class="input" id="mt_preset_up_' + m.id + '" value="' + (mt.presetUnitPrice || 0) + '" /></div>' +
         '<div><label class="field-label">개별 목표 객단가 (원)</label><input type="number" class="input" id="mt_up_' + m.id + '" value="' + mt.targetUnitPrice + '"' + syncToDirUpAttr + ' /></div>' +
-        '<div><label class="field-label">개별 목표 객단가 값 범위 (자유 작성)</label><input type="text" class="input" id="mt_range_' + m.id + '" value="' + escapeHtml(mt.unitPriceRange || '') + '" placeholder="예: 90,000원 ~ 140,000원"' + syncToDirRangeAttr + ' /></div>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -2281,16 +2233,12 @@ function collectModalTargetsSnapshot() {
       if (!canManageMemberTarget(m)) return;
       const revEl = document.getElementById('mt_rev_' + m.id);
       if (!revEl) return;
-      const presetEl = document.getElementById('mt_preset_up_' + m.id);
       const upEl = document.getElementById('mt_up_' + m.id);
-      const rangeEl = document.getElementById('mt_range_' + m.id);
       memberTargetsSnap[m.id] = {
         targetRevenue: Math.max(1, Number(revEl.value) || 1800),
         targetRevisitRate: Math.max(1, Number(document.getElementById('mt_revrate_' + m.id).value) || 72),
         targetNewCustomers: Math.max(1, Number(document.getElementById('mt_new_' + m.id).value) || 40),
-        presetUnitPrice: presetEl ? Math.max(0, Math.round(Number(presetEl.value) || 0)) : 0,
-        targetUnitPrice: upEl ? Math.max(1, Math.round(Number(upEl.value) || 100000)) : 100000,
-        unitPriceRange: rangeEl ? rangeEl.value.trim() : ''
+        targetUnitPrice: upEl ? Math.max(1, Math.round(Number(upEl.value) || 100000)) : 100000
       };
     });
     return {
@@ -2309,14 +2257,12 @@ function collectModalTargetsSnapshot() {
       actualProfit: Math.max(0, Number(document.getElementById('bt_aprof_' + idx).value) || 0)
     };
     const dtUpEl = document.getElementById('dt_up_' + idx);
-    const dtRangeEl = document.getElementById('dt_range_' + idx);
     directorTargetsSnap[b] = {
       targetRevenue: Math.max(0, Number(document.getElementById('dt_rev_' + idx).value) || 0),
       targetAvgGrowth: Number(document.getElementById('dt_grow_' + idx).value) || 12,
       targetRevisitRate: Math.max(0, Number(document.getElementById('dt_revrate_' + idx).value) || 72),
       retentionScore: Math.min(100, Math.max(0, Number(document.getElementById('dt_ret_' + idx).value) || 90)),
-      targetUnitPrice: dtUpEl ? Math.max(1, Math.round(Number(dtUpEl.value) || 100000)) : 100000,
-      unitPriceRange: dtRangeEl ? dtRangeEl.value.trim() : '80,000원 ~ 150,000원'
+      targetUnitPrice: dtUpEl ? Math.max(1, Math.round(Number(dtUpEl.value) || 100000)) : 100000
     };
   });
 
@@ -2324,25 +2270,19 @@ function collectModalTargetsSnapshot() {
     targetRevenue: Math.max(1, Number(document.getElementById('def_t_rev').value) || 1800),
     targetRevisitRate: Math.max(1, Number(document.getElementById('def_t_revrate').value) || 72),
     targetNewCustomers: Math.max(1, Number(document.getElementById('def_t_new').value) || 40),
-    presetUnitPrice: Math.max(0, Math.round(Number(document.getElementById('def_t_preset_up').value) || 0)),
-    targetUnitPrice: Math.max(1, Math.round(Number(document.getElementById('def_t_up').value) || 100000)),
-    unitPriceRange: document.getElementById('def_t_range').value.trim()
+    targetUnitPrice: Math.max(1, Math.round(Number(document.getElementById('def_t_up').value) || 100000))
   };
 
   const memberTargetsSnap = {};
   appState.members.forEach(function(m) {
     const revEl = document.getElementById('mt_rev_' + m.id);
     if (!revEl) return;
-    const presetEl = document.getElementById('mt_preset_up_' + m.id);
     const upEl = document.getElementById('mt_up_' + m.id);
-    const rangeEl = document.getElementById('mt_range_' + m.id);
     memberTargetsSnap[m.id] = {
       targetRevenue: Math.max(1, Number(revEl.value) || 1800),
       targetRevisitRate: Math.max(1, Number(document.getElementById('mt_revrate_' + m.id).value) || 72),
       targetNewCustomers: Math.max(1, Number(document.getElementById('mt_new_' + m.id).value) || 40),
-      presetUnitPrice: presetEl ? Math.max(0, Math.round(Number(presetEl.value) || 0)) : 0,
-      targetUnitPrice: upEl ? Math.max(1, Math.round(Number(upEl.value) || 100000)) : 100000,
-      unitPriceRange: rangeEl ? rangeEl.value.trim() : ''
+      targetUnitPrice: upEl ? Math.max(1, Math.round(Number(upEl.value) || 100000)) : 100000
     };
   });
 
@@ -2353,24 +2293,6 @@ function collectModalTargetsSnapshot() {
     defaultDesignerTarget: defaultDesignerTargetSnap,
     memberTargets: memberTargetsSnap
   };
-}
-
-function detectPresetChangedMemberIds(ymKey, snap) {
-  const changed = new Set();
-  if (!snap.directorScoped && snap.defaultDesignerTarget) {
-    const prevDef = getDefaultDesignerTargetForMonth(ymKey);
-    if ((Number(prevDef.presetUnitPrice) || 0) !== (Number(snap.defaultDesignerTarget.presetUnitPrice) || 0)) {
-      changed.add('*');
-    }
-  }
-  Object.keys(snap.memberTargets || {}).forEach(function(memId) {
-    const prevMt = getMemberTarget(memId, ymKey);
-    const nextMt = snap.memberTargets[memId];
-    if ((Number(prevMt.presetUnitPrice) || 0) !== (Number(nextMt.presetUnitPrice) || 0)) {
-      changed.add(memId);
-    }
-  });
-  return changed;
 }
 
 function applySnapshotToMonthBucket(ymKey, snap, updateGlobalFallback) {
@@ -2426,20 +2348,15 @@ function applyCurrentModalTargetsToAllYear() {
     return;
   }
 
-  const presetChangedAll = new Set();
   const yearMonthsSet = new Set();
   for (let m = 1; m <= 12; m++) {
     const ym = yearStr + '-' + String(m).padStart(2, '0');
     yearMonthsSet.add(ym);
-    detectPresetChangedMemberIds(ym, snap).forEach(function(id) { presetChangedAll.add(id); });
     applySnapshotToMonthBucket(ym, snap, m === 12);
   }
 
   const affectedMembers = snap.directorScoped ? new Set(Object.keys(snap.memberTargets)) : null;
-  syncCrmRecordsForTargetChanges(yearMonthsSet, affectedMembers, presetChangedAll);
-  if (presetChangedAll.size > 0) {
-    isCrmUnitPriceManuallyEdited = false;
-  }
+  syncCrmRecordsForTargetChanges(yearMonthsSet, affectedMembers);
   resetCrmAutoLoadKey();
   saveStateEverywhere(true);
   renderTargetModalPanes();
@@ -2447,7 +2364,7 @@ function applyCurrentModalTargetsToAllYear() {
   showToast(
     snap.directorScoped
       ? (yearStr + '년 1월~12월 전체에 ' + getDirectorManagedBranch() + ' 소속 디자이너 목표치가 일괄 적용되었습니다.')
-      : (yearStr + '년 1월~12월 전체에 목표치 및 디자이너별 객단가 범위가 일괄 적용되었습니다.'),
+      : (yearStr + '년 1월~12월 전체에 매장 · 지점원장 · 디자이너별 목표치가 일괄 적용되었습니다.'),
     'success'
   );
 }
@@ -2464,14 +2381,10 @@ function saveAllTargetsFromModal() {
     return;
   }
 
-  const presetChanged = detectPresetChangedMemberIds(ymKey, snap);
   applySnapshotToMonthBucket(ymKey, snap, updateDefault);
 
   const affectedMembers = snap.directorScoped ? new Set(Object.keys(snap.memberTargets)) : null;
-  syncCrmRecordsForTargetChanges(updateDefault ? null : new Set([ymKey]), affectedMembers, presetChanged);
-  if (presetChanged.size > 0) {
-    isCrmUnitPriceManuallyEdited = false;
-  }
+  syncCrmRecordsForTargetChanges(updateDefault ? null : new Set([ymKey]), affectedMembers);
 
   selectedPeriodMonth = ymKey;
   selectedPeriodYear = ymKey.slice(0, 4);
@@ -2484,8 +2397,8 @@ function saveAllTargetsFromModal() {
   renderWorkspaceAll();
   showToast(
     snap.directorScoped
-      ? (formatSelectedMonthLabel(ymKey) + ' ' + getDirectorManagedBranch() + ' 소속 디자이너 목표치 및 객단가 설정이 저장되었습니다.')
-      : (formatSelectedMonthLabel(ymKey) + ' 매장 · 지점원장 · 디자이너별 목표치 및 객단가 설정이 저장되었습니다.'),
+      ? (formatSelectedMonthLabel(ymKey) + ' ' + getDirectorManagedBranch() + ' 소속 디자이너 목표치가 저장되었습니다.')
+      : (formatSelectedMonthLabel(ymKey) + ' 매장 · 지점원장 · 디자이너별 목표치가 저장되었습니다.'),
     'success'
   );
 }
@@ -2510,7 +2423,7 @@ function openVisibilityModal() {
     { key: 'colTotalCust', group: '세부 지표 컬럼 노출 제어', label: '② 총 고객수 표시' },
     { key: 'colNewCust', group: '세부 지표 컬럼 노출 제어', label: '③ 신규 고객수 표시' },
     { key: 'colRevisitRate', group: '세부 지표 컬럼 노출 제어', label: '④ 재방문 고객 비율 표시' },
-    { key: 'colUnitPrice', group: '세부 지표 컬럼 노출 제어', label: '⑤ 객단가 및 범위 표시' },
+    { key: 'colUnitPrice', group: '세부 지표 컬럼 노출 제어', label: '⑤ 객단가 수치 표시' },
     { key: 'colKpiScore', group: '세부 지표 컬럼 노출 제어', label: 'KPI 환산 점수 표시' }
   ];
 
@@ -2552,10 +2465,8 @@ function openQuickMemberModal() {
   document.getElementById('quickRegPassword').value = '';
   const revEl = document.getElementById('quickRegTargetRev');
   const upEl = document.getElementById('quickRegTargetUnitPrice');
-  const rangeEl = document.getElementById('quickRegUnitPriceRange');
   if (revEl) revEl.value = def.targetRevenue || 1800;
   if (upEl) upEl.value = def.targetUnitPrice || 100000;
-  if (rangeEl) rangeEl.value = def.unitPriceRange || '80,000원 ~ 150,000원';
   document.getElementById('quickMemberModal').classList.remove('hidden');
 }
 
@@ -2579,7 +2490,6 @@ function handleQuickMemberRegister(e) {
   const def = getDefaultDesignerTargetForMonth(selectedPeriodMonth);
   const customRev = Math.max(1, Number((document.getElementById('quickRegTargetRev') || {}).value) || def.targetRevenue || 1800);
   const customUp = Math.max(1, Number((document.getElementById('quickRegTargetUnitPrice') || {}).value) || def.targetUnitPrice || 100000);
-  const customRange = String(((document.getElementById('quickRegUnitPriceRange') || {}).value || def.unitPriceRange || '80,000원 ~ 150,000원')).trim();
 
   const mem = {
     id: 'mem_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -2592,8 +2502,7 @@ function handleQuickMemberRegister(e) {
   };
   const initTarget = Object.assign({}, def, {
     targetRevenue: customRev,
-    targetUnitPrice: customUp,
-    unitPriceRange: customRange
+    targetUnitPrice: customUp
   });
   appState.members.push(mem);
   appState.memberTargets[mem.id] = Object.assign({}, initTarget);

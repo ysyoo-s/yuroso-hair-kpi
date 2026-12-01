@@ -457,7 +457,7 @@
                   <th>직급</th>
                   <th>소속 지점</th>
                   <th>설정 비밀번호</th>
-                  <th>목표 객단가 (범위)</th>
+                  <th>목표매출 · 개별 목표 객단가</th>
                   <th>열람 상태</th>
                   <th>가입일</th>
                   <th>관리</th>
@@ -624,27 +624,17 @@
                 </div>
               </div>
 
-              <!-- 대표원장 뷰 전용: 객단가 & 목표 객단가 & 목표 객단가 값 범위 직접 설정 패널 -->
+              <!-- 대표원장 · 관리자 · 지점원장 뷰 전용: 개별 목표 객단가(원) 직접 설정 패널 -->
               <div id="crmAdminUnitPricePanel" class="hidden" style="background:var(--champagne-bg); border:1px solid rgba(176,137,104,0.35); border-radius:14px; padding:14px;">
                 <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
-                  <span id="crmInlineUnitPanelTitle" style="font-size:13px; font-weight:700; color:var(--espresso);">👑 대표원장 · 관리자 — 선택 인원 지정 객단가 · 목표 객단가 · 값 범위 자유 설정</span>
+                  <span id="crmInlineUnitPanelTitle" style="font-size:13px; font-weight:700; color:var(--espresso);">👑 대표원장 · 관리자 — 선택 인원 개별 목표 객단가 (원) 설정</span>
                   <button type="button" class="btn btn-champagne btn-sm" onclick="saveInlineUnitPriceSettings()">
-                    객단가 설정 즉시 적용
+                    개별 목표 객단가 즉시 적용
                   </button>
                 </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;">
-                  <div>
-                    <label class="field-label">지정 객단가 직접 작성 (원, 0=자동)</label>
-                    <input type="number" step="1" min="0" id="inlinePresetUnitPrice" class="input" placeholder="비우거나 0 입력 시 자동계산" />
-                  </div>
-                  <div>
-                    <label class="field-label">개별 목표 객단가 (원)</label>
-                    <input type="number" step="1" min="0" id="inlineTargetUnitPrice" class="input" placeholder="예: 100000" />
-                  </div>
-                  <div>
-                    <label class="field-label">목표 객단가 값 범위 (자유 작성)</label>
-                    <input type="text" id="inlineUnitPriceRange" class="input" placeholder="예: 80,000원 ~ 150,000원" />
-                  </div>
+                <div>
+                  <label class="field-label">개별 목표 객단가 (원)</label>
+                  <input type="number" step="1" min="0" id="inlineTargetUnitPrice" class="input" placeholder="예: 100000" />
                 </div>
               </div>
 
@@ -966,14 +956,14 @@
   </div>
 
   <!-- =========================================================================
-       모달 1: 대표원장 · 관리자 · 지점원장(소속 디자이너) [🎯 월별 목표치 & 객단가 범위 설정] 모달
+       모달 1: 대표원장 · 관리자 · 지점원장(소속 디자이너) [🎯 월별 목표치 설정] 모달
        ========================================================================= -->
   <div id="targetModal" class="modal-backdrop hidden no-print">
     <div class="modal-panel" style="max-width:940px;">
       <div class="modal-header">
         <div style="display:flex; align-items:center; gap:8px;">
           <span id="targetModalBadge" class="badge badge-champagne">대표원장 · 관리자</span>
-          <h3 id="targetModalTitle" style="font-size:16px; font-weight:700;">🎯 월별 매장 · 지점원장 · 디자이너 목표치 및 객단가 범위 설정</h3>
+          <h3 id="targetModalTitle" style="font-size:16px; font-weight:700;">🎯 월별 매장 · 지점원장 · 디자이너 목표치 설정</h3>
         </div>
         <button type="button" style="color:var(--ivory); font-size:20px; padding:2px 6px;" onclick="closeTargetModal()">&times;</button>
       </div>
@@ -1008,10 +998,10 @@
               ① 3대 매장별 월별 목표치
             </button>
             <button type="button" id="targetSubTab2" class="btn btn-outline btn-sm" onclick="switchTargetModalTab(2)">
-              ② 지점원장 월별 목표치 · 객단가 범위
+              ② 지점원장 월별 목표치
             </button>
             <button type="button" id="targetSubTab3" class="btn btn-outline btn-sm" onclick="switchTargetModalTab(3)">
-              ③ 대표원장 · 지점원장 · 디자이너 개별 목표치 · 객단가 범위
+              ③ 대표원장 · 지점원장 · 디자이너 개별 목표치
             </button>
           </div>
           <span style="font-size:12px; color:var(--espresso-muted);">
@@ -1031,7 +1021,7 @@
         </label>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
           <button type="button" class="btn btn-outline" onclick="closeTargetModal()">닫기</button>
-          <button type="button" class="btn btn-champagne" onclick="saveAllTargetsFromModal()">선택 월 목표치 · 객단가 범위 저장</button>
+          <button type="button" class="btn btn-champagne" onclick="saveAllTargetsFromModal()">선택 월 목표치 저장</button>
         </div>
       </div>
     </div>
@@ -1104,10 +1094,6 @@
               <label class="field-label">개별 목표 객단가 (원)</label>
               <input type="number" id="quickRegTargetUnitPrice" class="input" placeholder="예: 100000" />
             </div>
-          </div>
-          <div>
-            <label class="field-label">개별 목표 객단가 범위 (자유 설정)</label>
-            <input type="text" id="quickRegUnitPriceRange" class="input" placeholder="예: 80,000원 ~ 150,000원" />
           </div>
         </div>
         <div class="modal-footer">

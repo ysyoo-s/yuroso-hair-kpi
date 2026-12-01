@@ -46,9 +46,7 @@ function getDefaultDesignerTargetForMonth(ym) {
     targetRevenue: Number(pickVal('targetRevenue', 1800)) || 1800,
     targetRevisitRate: Number(pickVal('targetRevisitRate', 72)) || 72,
     targetNewCustomers: Number(pickVal('targetNewCustomers', 40)) || 40,
-    presetUnitPrice: Math.max(0, Number(pickVal('presetUnitPrice', 0)) || 0),
-    targetUnitPrice: Number(pickVal('targetUnitPrice', 100000)) || 100000,
-    unitPriceRange: String(pickVal('unitPriceRange', '80,000원 ~ 150,000원')).trim()
+    targetUnitPrice: Number(pickVal('targetUnitPrice', 100000)) || 100000
   };
 }
 
@@ -87,8 +85,7 @@ function getDirectorTarget(branchName, ym) {
     targetAvgGrowth: Number(pickVal('targetAvgGrowth', 12)) || 12,
     targetRevisitRate: Number(pickVal('targetRevisitRate', 72)) || 72,
     retentionScore: Math.min(100, Math.max(0, Number(pickVal('retentionScore', 90)) || 90)),
-    targetUnitPrice: Number(pickVal('targetUnitPrice', 100000)) || 100000,
-    unitPriceRange: String(pickVal('unitPriceRange', '80,000원 ~ 150,000원')).trim()
+    targetUnitPrice: Number(pickVal('targetUnitPrice', 100000)) || 100000
   };
 }
 
@@ -108,7 +105,7 @@ function getMemberTarget(memberId, ym) {
   const pick = function(key, fallback) {
     if (monthCustom[key] !== undefined && monthCustom[key] !== null && monthCustom[key] !== '') return monthCustom[key];
     if (baseCustom[key] !== undefined && baseCustom[key] !== null && baseCustom[key] !== '') return baseCustom[key];
-    if (dirFallback && (key === 'targetUnitPrice' || key === 'unitPriceRange') && dirFallback[key] !== undefined && dirFallback[key] !== '') {
+    if (dirFallback && key === 'targetUnitPrice' && dirFallback[key] !== undefined && dirFallback[key] !== '') {
       return dirFallback[key];
     }
     return fallback;
@@ -118,22 +115,16 @@ function getMemberTarget(memberId, ym) {
     targetRevenue: Number(pick('targetRevenue', def.targetRevenue)) || 1800,
     targetRevisitRate: Number(pick('targetRevisitRate', def.targetRevisitRate)) || 72,
     targetNewCustomers: Number(pick('targetNewCustomers', def.targetNewCustomers)) || 40,
-    presetUnitPrice: Math.max(0, Number(pick('presetUnitPrice', def.presetUnitPrice)) || 0),
-    targetUnitPrice: Number(pick('targetUnitPrice', def.targetUnitPrice)) || 100000,
-    unitPriceRange: String(pick('unitPriceRange', def.unitPriceRange || '')).trim()
+    targetUnitPrice: Number(pick('targetUnitPrice', def.targetUnitPrice)) || 100000
   };
 }
 
-/* 단일 CRM 레코드의 실효 객단가 계산 (수동 입력값 > 지정 객단가 > 매출÷총고객 자동계산) */
-function computeRecordEffectiveUnitPrice(rec, targetObj) {
+/* 단일 CRM 레코드의 실효 객단가 계산 (수동 입력값 > 매출÷총고객 자동계산) */
+function computeRecordEffectiveUnitPrice(rec) {
   if (!rec) return 0;
   const savedUp = Math.max(0, Math.round(Number(rec.unitPrice) || 0));
   if (rec.isManualUnitPrice && savedUp > 0) {
     return savedUp;
-  }
-  const presetUp = targetObj ? Math.max(0, Math.round(Number(targetObj.presetUnitPrice) || 0)) : 0;
-  if (presetUp > 0) {
-    return presetUp;
   }
   const rev = Math.max(0, Number(rec.revenue) || 0);
   const nc = Math.max(0, Math.round(Number(rec.newCust) || 0));
@@ -174,8 +165,8 @@ function computeDesignerKpiFromMetrics(metrics, targetObj) {
   };
 }
 
-/* 목표치 · 지정 객단가 · 목표 객단가 변경 시 기존 저장된 CRM 기록의 객단가 및 KPI 점수를 즉시 동기화 */
-function syncCrmRecordsForTargetChanges(ymFilterSet, memberIdsFilterSet, presetUpdatedMemberIdsSet) {
+/* 목표치 · 개별 목표 객단가 변경 시 기존 저장된 CRM 기록의 객단가 및 KPI 점수를 즉시 동기화 */
+function syncCrmRecordsForTargetChanges(ymFilterSet, memberIdsFilterSet) {
   appState.crmRecords.forEach(function(r) {
     if (!r || !r.memberId) return;
     const recYm = (r.date && r.date.length >= 7) ? r.date.slice(0, 7) : resolveTargetMonthKey();
@@ -183,16 +174,11 @@ function syncCrmRecordsForTargetChanges(ymFilterSet, memberIdsFilterSet, presetU
     if (memberIdsFilterSet && memberIdsFilterSet.size > 0 && !memberIdsFilterSet.has(r.memberId)) return;
 
     const target = getMemberTarget(r.memberId, recYm);
-    if (presetUpdatedMemberIdsSet && (presetUpdatedMemberIdsSet.has(r.memberId) || presetUpdatedMemberIdsSet.has('*'))) {
-      /* 관리자가 지정 객단가를 새로 지정하거나 해제(0)한 경우 새 지정 객단가 정책을 즉시 반영 */
-      r.isManualUnitPrice = false;
-    }
-
     const nc = Math.max(0, Math.round(Number(r.newCust) || 0));
     const rc = Math.max(0, Math.round(Number(r.revisitCust) || 0));
     const tc = (rc + nc) > 0 ? (rc + nc) : Math.max(0, Math.round(Number(r.totalCust) || 0));
     r.totalCust = tc;
-    r.unitPrice = computeRecordEffectiveUnitPrice(r, target);
+    r.unitPrice = computeRecordEffectiveUnitPrice(r);
 
     const kpi = computeDesignerKpiFromMetrics({
       revenue: r.revenue,
@@ -334,15 +320,12 @@ function aggregateMemberMetricsForYear(member, yearStr) {
   const sumTargetNewCust = monthlySeries.reduce(function(s, d) { return s + (Number(d.target.targetNewCustomers) || 0); }, 0);
   const avgTargetRevisitRate = monthlySeries.reduce(function(s, d) { return s + (Number(d.target.targetRevisitRate) || 0); }, 0) / 12;
   const avgTargetUnitPrice = Math.round(monthlySeries.reduce(function(s, d) { return s + (Number(d.target.targetUnitPrice) || 0); }, 0) / 12);
-  const latestTarget = getMemberTarget(member.id, selectedPeriodMonth);
 
   const annualTarget = {
     targetRevenue: sumTargetRevenue,
     targetRevisitRate: Number(avgTargetRevisitRate.toFixed(1)),
     targetNewCustomers: sumTargetNewCust,
-    presetUnitPrice: latestTarget.presetUnitPrice,
-    targetUnitPrice: avgTargetUnitPrice,
-    unitPriceRange: latestTarget.unitPriceRange
+    targetUnitPrice: avgTargetUnitPrice
   };
 
   const yearRecs = appState.crmRecords.filter(function(r) {

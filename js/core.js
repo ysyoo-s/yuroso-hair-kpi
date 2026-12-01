@@ -236,14 +236,18 @@ function normalizeCrmRecordItem(r) {
   };
 }
 
+function stripLegacyUnitPriceConfig(targetObj) {
+  if (!targetObj || typeof targetObj !== 'object') return;
+  delete targetObj.presetUnitPrice;
+  delete targetObj.unitPriceRange;
+}
+
 function createDefaultState() {
   const defaultTarget = {
     targetRevenue: 1800,
     targetRevisitRate: 72,
     targetNewCustomers: 40,
-    presetUnitPrice: 0,
-    targetUnitPrice: 100000,
-    unitPriceRange: '80,000원 ~ 150,000원'
+    targetUnitPrice: 100000
   };
   const initialMemberTargets = {};
   initialMemberTargets[CEO_MEMBER_ID] = Object.assign({}, defaultTarget);
@@ -258,9 +262,9 @@ function createDefaultState() {
       '마곡발산점': { targetRevenue: 10500, prevRevenue: 9200, actualProfit: 0, targetProfit: 2600 }
     },
     directorTargets: {
-      '파주 운정점': { targetRevenue: 11000, targetAvgGrowth: 12, targetRevisitRate: 72, retentionScore: 90, targetUnitPrice: 100000, unitPriceRange: '80,000원 ~ 150,000원' },
-      '운정역점': { targetRevenue: 9500, targetAvgGrowth: 12, targetRevisitRate: 72, retentionScore: 90, targetUnitPrice: 100000, unitPriceRange: '80,000원 ~ 150,000원' },
-      '마곡발산점': { targetRevenue: 10500, targetAvgGrowth: 12, targetRevisitRate: 72, retentionScore: 90, targetUnitPrice: 100000, unitPriceRange: '80,000원 ~ 150,000원' }
+      '파주 운정점': { targetRevenue: 11000, targetAvgGrowth: 12, targetRevisitRate: 72, retentionScore: 90, targetUnitPrice: 100000 },
+      '운정역점': { targetRevenue: 9500, targetAvgGrowth: 12, targetRevisitRate: 72, retentionScore: 90, targetUnitPrice: 100000 },
+      '마곡발산점': { targetRevenue: 10500, targetAvgGrowth: 12, targetRevisitRate: 72, retentionScore: 90, targetUnitPrice: 100000 }
     },
     defaultDesignerTarget: defaultTarget,
     memberTargets: initialMemberTargets,
@@ -316,19 +320,48 @@ function normalizeState(raw) {
     merged.branchTargets[b] = Object.assign({}, base.branchTargets[b], merged.branchTargets[b] || {});
     merged.directorTargets[b] = Object.assign({}, base.directorTargets[b], merged.directorTargets[b] || {});
   });
+
+  /* 레거시 지정 객단가(presetUnitPrice)로 덮어써졌던 기록은 자동계산(매출÷총고객)으로 복원 */
   if (Array.isArray(raw.crmRecords)) {
+    const rawDefPreset = (raw.defaultDesignerTarget && Number(raw.defaultDesignerTarget.presetUnitPrice)) || 0;
     raw.crmRecords.forEach(function(origRec, idx) {
       const normRec = merged.crmRecords[idx];
-      if (!origRec || !normRec || typeof origRec.isManualUnitPrice === 'boolean') return;
-      const ym = (normRec.date && normRec.date.length >= 7) ? normRec.date.slice(0, 7) : '';
-      const mMonth = (ym && merged.monthlyTargets[ym] && merged.monthlyTargets[ym].memberTargets && merged.monthlyTargets[ym].memberTargets[normRec.memberId]) || {};
-      const mBase = merged.memberTargets[normRec.memberId] || {};
-      const effPreset = Number(mMonth.presetUnitPrice != null ? mMonth.presetUnitPrice : (mBase.presetUnitPrice != null ? mBase.presetUnitPrice : merged.defaultDesignerTarget.presetUnitPrice)) || 0;
-      if (effPreset > 0 && Math.abs(normRec.unitPrice - effPreset) <= 5) {
-        normRec.isManualUnitPrice = false;
+      if (!origRec || !normRec) return;
+      if (typeof origRec.isManualUnitPrice !== 'boolean') {
+        const ym = (normRec.date && normRec.date.length >= 7) ? normRec.date.slice(0, 7) : '';
+        const mMonth = (ym && raw.monthlyTargets && raw.monthlyTargets[ym] && raw.monthlyTargets[ym].memberTargets && raw.monthlyTargets[ym].memberTargets[normRec.memberId]) || {};
+        const mBase = (raw.memberTargets && raw.memberTargets[normRec.memberId]) || {};
+        const effPreset = Number(mMonth.presetUnitPrice != null ? mMonth.presetUnitPrice : (mBase.presetUnitPrice != null ? mBase.presetUnitPrice : rawDefPreset)) || 0;
+        if (effPreset > 0 && Math.abs(normRec.unitPrice - effPreset) <= 5) {
+          normRec.isManualUnitPrice = false;
+        }
+      }
+      if (!normRec.isManualUnitPrice && normRec.totalCust > 0 && normRec.revenue > 0) {
+        normRec.unitPrice = Math.round((normRec.revenue * 10000) / normRec.totalCust);
       }
     });
   }
+
+  /* 개별 목표 객단가(targetUnitPrice) 외 불필요한 객단가 설정 필드 정리 */
+  stripLegacyUnitPriceConfig(merged.defaultDesignerTarget);
+  Object.keys(merged.directorTargets || {}).forEach(function(b) {
+    stripLegacyUnitPriceConfig(merged.directorTargets[b]);
+  });
+  Object.keys(merged.memberTargets || {}).forEach(function(mId) {
+    stripLegacyUnitPriceConfig(merged.memberTargets[mId]);
+  });
+  Object.keys(merged.monthlyTargets || {}).forEach(function(ym) {
+    const bucket = merged.monthlyTargets[ym];
+    if (!bucket || typeof bucket !== 'object') return;
+    stripLegacyUnitPriceConfig(bucket.defaultDesignerTarget);
+    Object.keys(bucket.directorTargets || {}).forEach(function(b) {
+      stripLegacyUnitPriceConfig(bucket.directorTargets[b]);
+    });
+    Object.keys(bucket.memberTargets || {}).forEach(function(mId) {
+      stripLegacyUnitPriceConfig(bucket.memberTargets[mId]);
+    });
+  });
+
   return merged;
 }
 

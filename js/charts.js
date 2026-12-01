@@ -780,7 +780,7 @@ function renderIndividualMonthlySection() {
       barLabel = '월별 객단가(원)';
       targetVal = indivGraphUnit === 'month' ? curMonthTarget.targetUnitPrice : avgMonthlyTargetUnit;
       targetLabel = indivGraphUnit === 'month'
-        ? (monthLabelKo + ' 목표 ' + formatNumber(curMonthTarget.targetUnitPrice) + '원' + (curMonthTarget.unitPriceRange ? (' (' + curMonthTarget.unitPriceRange) + ')' : ''))
+        ? (monthLabelKo + ' 목표 ' + formatNumber(curMonthTarget.targetUnitPrice) + '원')
         : ('연평균 목표 ' + formatNumber(avgMonthlyTargetUnit) + '원');
       suffix = '';
       barColor = '#8E6A4B';
@@ -819,7 +819,7 @@ function renderIndividualMonthlySection() {
           '<span>매출: <strong>' + formatManwon(ms.revenue, 1) + '</strong> / 월목표 ' + formatManwon(curMonthTarget.targetRevenue, 0) + '</span>' +
           '<span>총고객: <strong>' + formatNumber(ms.totalCust) + '명</strong> (재방문 ' + formatNumber(ms.revisitCust) + '명 + 신규 ' + formatNumber(ms.newCust) + '명 / 신규목표 ' + curMonthTarget.targetNewCustomers + '명)</span>' +
           '<span>재방문율: <strong>' + ms.revisitRate.toFixed(1) + '%</strong> / 목표 ' + curMonthTarget.targetRevisitRate + '%</span>' +
-          '<span>객단가: <strong>' + formatNumber(ms.unitPrice) + '원</strong> / 목표 ' + formatNumber(curMonthTarget.targetUnitPrice) + '원' + (curMonthTarget.unitPriceRange ? (' (' + escapeHtml(curMonthTarget.unitPriceRange) + ')') : '') + '</span>' +
+          '<span>객단가: <strong>' + formatNumber(ms.unitPrice) + '원</strong> / 목표 ' + formatNumber(curMonthTarget.targetUnitPrice) + '원</span>' +
           '<span>월간 KPI 점수: <strong style="color:var(--champagne-dark);">' + ms.kpiScore.toFixed(1) + '점 / 100점</strong></span>' +
         '</div>' +
       '</div>' +
